@@ -34,3 +34,70 @@ export function secondsRemaining(start: number | null, minutes: number, now: num
   const duration = pausedRemaining ?? minutes * 60;
   return start ? Math.max(0, duration - Math.floor((now - start) / 1000)) : duration;
 }
+
+/** Plays a gentle, synthesized dual-tone bell chime using Web Audio API when a focus session completes. */
+export function playFocusChime(): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    const now = ctx.currentTime;
+    [880, 1108.73].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.14);
+      gain.gain.setValueAtTime(0.18, now + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 1.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.14);
+      osc.stop(now + i * 0.14 + 1.25);
+    });
+  } catch {
+    // Graceful no-op if audio context is unavailable
+  }
+}
+
+/** Exports all daylo_* localStorage keys into a clean JSON string for local user backup. */
+export function exportWorkspaceData(): string {
+  if (typeof window === 'undefined') return '{}';
+  const data: Record<string, unknown> = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('daylo_')) {
+        try {
+          data[key] = JSON.parse(localStorage.getItem(key) || 'null');
+        } catch {
+          data[key] = localStorage.getItem(key);
+        }
+      }
+    }
+  } catch {
+    // Return whatever data could be inspected
+  }
+  return JSON.stringify(data, null, 2);
+}
+
+/** Imports and validates an exported workspace JSON backup string into localStorage. */
+export function importWorkspaceData(jsonString: string): { success: boolean; count: number; error?: string } {
+  if (typeof window === 'undefined') return { success: false, count: 0, error: 'Browser environment required.' };
+  try {
+    const parsed = JSON.parse(jsonString);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { success: false, count: 0, error: 'Backup file must be a valid JSON object.' };
+    }
+    let count = 0;
+    for (const [key, value] of Object.entries(parsed)) {
+      if (key.startsWith('daylo_')) {
+        localStorage.setItem(key, JSON.stringify(value));
+        count += 1;
+      }
+    }
+    return { success: count > 0, count, error: count === 0 ? 'No Daylo settings or data found in file.' : undefined };
+  } catch (err) {
+    return { success: false, count: 0, error: err instanceof Error ? err.message : 'Invalid JSON file.' };
+  }
+}

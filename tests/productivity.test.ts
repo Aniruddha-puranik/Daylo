@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addGoalProgress, dashboardStats, deleteNote, deleteTask, filterNotes, filterTasks, secondsRemaining, toggleHabit, toggleTask, upsertNote, type Goal, type Note, type Task } from '../lib/productivity';
+import { addGoalProgress, dashboardStats, deleteNote, deleteTask, filterNotes, filterTasks, secondsRemaining, toggleHabit, toggleTask, upsertNote, exportWorkspaceData, importWorkspaceData, playFocusChime, type Goal, type Note, type Task } from '../lib/productivity';
 
 const tasks: Task[] = [
   { id: '1', title: 'Review roadmap', done: false, priority: 'High', due: 'Today', list: 'Work' },
@@ -52,5 +52,32 @@ describe('focus timer', () => {
     expect(secondsRemaining(null,25,5000,420)).toBe(420);
     expect(secondsRemaining(5000,25,15000,420)).toBe(410);
     expect(secondsRemaining(1000, 1, 121000)).toBe(0);
+  });
+  it('safely attempts to play chime without throwing when Web Audio is missing', () => {
+    expect(() => playFocusChime()).not.toThrow();
+  });
+});
+
+describe('workspace data export and import', () => {
+  it('exports and restores workspace state safely', () => {
+    localStorage.clear();
+    localStorage.setItem('daylo_name', JSON.stringify('Elena'));
+    localStorage.setItem('daylo_tasks', JSON.stringify([{ id: '1', title: 'Test export', done: false }]));
+
+    const json = exportWorkspaceData();
+    expect(json).toContain('Elena');
+    expect(json).toContain('Test export');
+
+    localStorage.clear();
+    const result = importWorkspaceData(json);
+    expect(result.success).toBe(true);
+    expect(result.count).toBeGreaterThanOrEqual(2);
+    expect(JSON.parse(localStorage.getItem('daylo_name') || '""')).toBe('Elena');
+  });
+
+  it('rejects invalid backup JSON strings gracefully', () => {
+    expect(importWorkspaceData('not-json').success).toBe(false);
+    expect(importWorkspaceData('[]').success).toBe(false);
+    expect(importWorkspaceData('{}').success).toBe(false);
   });
 });
