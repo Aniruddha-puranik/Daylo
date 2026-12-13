@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('gsap', () => ({
   gsap: {
-    context: (fn: () => void) => { fn(); return { revert: () => {} }; },
+    context: (fn: () => void) => {
+      fn();
+      return { revert: () => {} };
+    },
     from: vi.fn(),
     to: vi.fn((_el, config) => config.onComplete?.()),
     registerPlugin: vi.fn(),
@@ -53,8 +57,7 @@ describe('accessibility, keyboard interactions, and data backup enhancements', (
     openWorkspace();
     fireEvent.click(screen.getByRole('button', { name: /add task/i }));
     const taskInput = screen.getByPlaceholderText('What needs to get done?');
-    fireEvent.change(taskInput, { target: { value: 'Keyboard submitted task' } });
-    fireEvent.keyDown(taskInput, { key: 'Enter' });
+    await userEvent.type(taskInput, 'Keyboard submitted task{Enter}');
 
     expect(await screen.findByText('Keyboard submitted task')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Add a task' })).not.toBeInTheDocument();

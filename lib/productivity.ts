@@ -1,103 +1,102 @@
-export type Task = { id: string; title: string; done: boolean; priority: 'High' | 'Medium' | 'Low'; due: string; list: string };
-export type Note = { id: string; title: string; body: string; tag: string; date: string; pinned: boolean };
-export type Goal = { id: string; title: string; detail: string; progress: number; date: string; priority?: 'High' | 'Medium' | 'Low' };
+export const PRIORITIES = ['High', 'Medium', 'Low'] as const;
+export type Priority = (typeof PRIORITIES)[number];
 
-export function filterTasks(tasks: Task[], query: string) {
+export type Task = { id: string; title: string; done: boolean; priority: Priority; due: string; list: string };
+export type Note = { id: string; title: string; body: string; tag: string; date: string; pinned: boolean };
+export type Goal = { id: string; title: string; detail: string; progress: number; date: string; priority?: Priority };
+
+/** Habit names checked in, keyed by local date (`YYYY-MM-DD`). */
+export type HabitLog = Record<string, string[]>;
+export type FocusSession = { date: string; minutes: number; taskId?: string };
+export type AutomationCadence = 'daily' | 'weekdays';
+export type Automation = {
+  id: string;
+  title: string;
+  time: string;
+  cadence: AutomationCadence;
+  enabled: boolean;
+  lastRun?: string;
+};
+export type AppNotification = { id: string; message: string; createdAt: number; read: boolean };
+
+const matches = (haystack: string, query: string) => haystack.toLocaleLowerCase().includes(query);
+
+export function filterTasks(tasks: Task[], query: string): Task[] {
   const q = query.trim().toLocaleLowerCase();
-  return q ? tasks.filter(task => `${task.title} ${task.list} ${task.priority}`.toLocaleLowerCase().includes(q)) : tasks;
+  return q ? tasks.filter((task) => matches(`${task.title} ${task.list} ${task.priority}`, q)) : tasks;
 }
-export function filterNotes(notes: Note[], query: string) {
+
+export function filterNotes(notes: Note[], query: string): Note[] {
   const q = query.trim().toLocaleLowerCase();
-  return q ? notes.filter(note => `${note.title} ${note.body} ${note.tag}`.toLocaleLowerCase().includes(q)) : notes;
+  return q ? notes.filter((note) => matches(`${note.title} ${note.body} ${note.tag}`, q)) : notes;
 }
+
+/** Stable sort, highest priority first. */
+export function sortByPriority<T extends { priority?: Priority }>(items: T[]): T[] {
+  const rank = (item: T) => PRIORITIES.indexOf(item.priority ?? 'Medium');
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
 export function toggleTask(tasks: Task[], id: string): Task[] {
-  return tasks.map(task => task.id === id ? { ...task, done: !task.done } : task);
+  return tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task));
 }
-export function deleteTask(tasks: Task[], id: string): Task[] { return tasks.filter(task => task.id !== id); }
+
+export function deleteTask(tasks: Task[], id: string): Task[] {
+  return tasks.filter((task) => task.id !== id);
+}
+
 export function upsertNote(notes: Note[], note: Note): Note[] {
-  return notes.some(item => item.id === note.id) ? notes.map(item => item.id === note.id ? note : item) : [note, ...notes];
+  return notes.some((item) => item.id === note.id)
+    ? notes.map((item) => (item.id === note.id ? note : item))
+    : [note, ...notes];
 }
-export function deleteNote(notes: Note[], id: string): Note[] { return notes.filter(note => note.id !== id); }
+
+export function deleteNote(notes: Note[], id: string): Note[] {
+  return notes.filter((note) => note.id !== id);
+}
+
 export function addGoalProgress(goals: Goal[], id: string, amount = 5): Goal[] {
-  return goals.map(goal => goal.id === id ? { ...goal, progress: Math.min(100, Math.max(0, goal.progress + amount)) } : goal);
+  return goals.map((goal) =>
+    goal.id === id ? { ...goal, progress: Math.min(100, Math.max(0, goal.progress + amount)) } : goal,
+  );
 }
-export function toggleHabit(habits: string[], name: string): string[] {
-  return habits.includes(name) ? habits.filter(habit => habit !== name) : [...habits, name];
+
+export function isHabitChecked(log: HabitLog, dateKey: string, habit: string): boolean {
+  return log[dateKey]?.includes(habit) ?? false;
 }
+
+export function toggleHabitCheckIn(log: HabitLog, dateKey: string, habit: string): HabitLog {
+  const day = new Set(log[dateKey]);
+  if (day.has(habit)) day.delete(habit);
+  else day.add(habit);
+
+  const next = { ...log };
+  if (day.size) next[dateKey] = [...day];
+  else delete next[dateKey];
+  return next;
+}
+
 export function dashboardStats(tasks: Task[], goals: Goal[]) {
-  const complete = tasks.filter(task => task.done).length;
-  return { complete, total: tasks.length, percent: tasks.length ? Math.round(complete / tasks.length * 100) : 0,
-    highPriority: tasks.filter(task => task.priority === 'High' && !task.done).length,
-    goalProgress: goals.length ? Math.round(goals.reduce((sum, goal) => sum + goal.progress, 0) / goals.length) : 0 };
+  const complete = tasks.filter((task) => task.done).length;
+  return {
+    complete,
+    total: tasks.length,
+    percent: tasks.length ? Math.round((complete / tasks.length) * 100) : 0,
+    highPriority: tasks.filter((task) => task.priority === 'High' && !task.done).length,
+    goalProgress: goals.length ? Math.round(goals.reduce((sum, goal) => sum + goal.progress, 0) / goals.length) : 0,
+  };
 }
-export function secondsRemaining(start: number | null, minutes: number, now: number, pausedRemaining?: number | null): number {
+
+/**
+ * Seconds left on the focus timer. Derived from the start timestamp rather than counted down,
+ * so the timer stays correct across reloads and background-tab throttling.
+ */
+export function secondsRemaining(
+  start: number | null,
+  minutes: number,
+  now: number,
+  pausedRemaining?: number | null,
+): number {
   const duration = pausedRemaining ?? minutes * 60;
   return start ? Math.max(0, duration - Math.floor((now - start) / 1000)) : duration;
-}
-
-/** Plays a gentle, synthesized dual-tone bell chime using Web Audio API when a focus session completes. */
-export function playFocusChime(): void {
-  try {
-    if (typeof window === 'undefined') return;
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
-    const now = ctx.currentTime;
-    [880, 1108.73].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.14);
-      gain.gain.setValueAtTime(0.18, now + i * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 1.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.14);
-      osc.stop(now + i * 0.14 + 1.25);
-    });
-  } catch {
-    // Graceful no-op if audio context is unavailable
-  }
-}
-
-/** Exports all daylo_* localStorage keys into a clean JSON string for local user backup. */
-export function exportWorkspaceData(): string {
-  if (typeof window === 'undefined') return '{}';
-  const data: Record<string, unknown> = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('daylo_')) {
-        try {
-          data[key] = JSON.parse(localStorage.getItem(key) || 'null');
-        } catch {
-          data[key] = localStorage.getItem(key);
-        }
-      }
-    }
-  } catch {
-    // Return whatever data could be inspected
-  }
-  return JSON.stringify(data, null, 2);
-}
-
-/** Imports and validates an exported workspace JSON backup string into localStorage. */
-export function importWorkspaceData(jsonString: string): { success: boolean; count: number; error?: string } {
-  if (typeof window === 'undefined') return { success: false, count: 0, error: 'Browser environment required.' };
-  try {
-    const parsed = JSON.parse(jsonString);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return { success: false, count: 0, error: 'Backup file must be a valid JSON object.' };
-    }
-    let count = 0;
-    for (const [key, value] of Object.entries(parsed)) {
-      if (key.startsWith('daylo_')) {
-        localStorage.setItem(key, JSON.stringify(value));
-        count += 1;
-      }
-    }
-    return { success: count > 0, count, error: count === 0 ? 'No Daylo settings or data found in file.' : undefined };
-  } catch (err) {
-    return { success: false, count: 0, error: err instanceof Error ? err.message : 'Invalid JSON file.' };
-  }
 }

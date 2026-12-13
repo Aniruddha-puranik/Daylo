@@ -1,28 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, Manrope, DM_Sans } from 'next/font/google';
-import './globals.css';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+import type { ReactNode } from 'react';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
 import { SmoothScroll } from './components/SmoothScroll';
+import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+// Variable font: one file covers every weight the UI uses.
+const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-plus-jakarta-sans',
+  variable: '--font-sans',
   display: 'swap',
 });
 
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-manrope',
-  display: 'swap',
-});
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-dm-sans',
-  display: 'swap',
-});
+const OG_IMAGE = '/daylo-og.jpg';
 
 export const viewport: Viewport = {
   themeColor: [
@@ -35,10 +25,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Daylo — Make every day count',
-  description: 'A quieter workspace for clearer days, focused work, and meaningful progress.',
-  applicationName: 'Daylo',
-  authors: [{ name: 'Daylo Team' }],
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   keywords: [
     'productivity',
     'task manager',
@@ -49,66 +39,44 @@ export const metadata: Metadata = {
     'AI assistant',
     'calm workspace',
   ],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://daylo.app'),
-  alternates: {
-    canonical: '/',
-  },
-  icons: {
-    icon: '/daylo-logo.png',
-    apple: '/daylo-logo.png',
-  },
+  alternates: { canonical: '/' },
+  icons: { icon: '/daylo-mark-light.png', apple: '/daylo-mark-light.png' },
   openGraph: {
-    title: 'Daylo — Make every day count',
-    description: 'A quieter workspace for clearer days, focused work, and meaningful progress.',
-    url: 'https://daylo.app',
-    siteName: 'Daylo',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: '/',
+    siteName: SITE_NAME,
     locale: 'en_US',
     type: 'website',
-    images: [
-      {
-        url: '/daylo-hero.png',
-        width: 1200,
-        height: 630,
-        alt: 'Daylo Productivity Workspace',
-      },
-    ],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: 'Daylo productivity workspace' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Daylo — Make every day count',
-    description: 'A quieter workspace for clearer days, focused work, and meaningful progress.',
-    images: ['/daylo-hero.png'],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
   },
 };
 
-const jsonLd = {
+const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Daylo',
+  name: SITE_NAME,
   applicationCategory: 'ProductivityApplication',
   operatingSystem: 'Any (Web Browser)',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-  },
-  description: 'A calm, private productivity workspace bringing tasks, notes, goals, habits, and AI assistance together in one place.',
-  url: 'https://daylo.app',
-  image: 'https://daylo.app/daylo-hero.png',
-  author: {
-    '@type': 'Organization',
-    name: 'Daylo',
-  },
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description:
+    'A calm, private productivity workspace bringing tasks, notes, goals, habits, and AI assistance together in one place.',
+  url: SITE_URL,
+  image: `${SITE_URL}${OG_IMAGE}`,
+  author: { '@type': 'Organization', name: SITE_NAME },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${manrope.variable} ${dmSans.variable}`}>
+    <html lang="en" className={sans.variable}>
       <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       </head>
       <body>
         <SmoothScroll>{children}</SmoothScroll>

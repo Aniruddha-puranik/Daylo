@@ -1,54 +1,79 @@
 # Daylo
 
-Daylo is a responsive personal productivity app with a local-first demo workspace and an optional server-side OpenRouter assistant.
+A calm, local-first productivity workspace: tasks, notes, goals, habits, a focus timer, guided breathing with
+relaxing soundscapes, recurring automations, and an optional AI assistant backed by free OpenRouter models.
+
+Everything you create is stored in your browser's `localStorage`. The only server code is a small API route that
+proxies assistant requests to OpenRouter so the API key never reaches the browser.
 
 For production hosting, see the [GitHub and Vercel deployment guide](HOSTING_GUIDE.md).
 
-## VS Code install and run guide
+## Getting started
 
-1. Install [Node.js 20.9 or later](https://nodejs.org/) and [Visual Studio Code](https://code.visualstudio.com/). Restart VS Code after installing Node.js so its terminal can find `node` and `npm`.
-2. In VS Code, choose **File → Open Folder…** and open the `UI` folder (the folder containing this README and `package.json`).
-3. Open **Terminal → New Terminal**. Check the tools are available:
+Requires Node.js 20.9 or later.
 
-   ```powershell
-   node --version
-   npm --version
-   ```
+```powershell
+npm install
+copy .env.example .env.local   # then set OPENROUTER_API_KEY (optional)
+npm run dev
+```
 
-4. Install the app dependencies:
+Open <http://localhost:3000>. The app works without an API key; the assistant replies with a setup message until one
+is configured. Never put the key in a `NEXT_PUBLIC_` variable.
 
-   ```powershell
-   npm install
-   ```
+| Variable               | Purpose                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`   | Server-side key for the assistant. Optional.                                                  |
+| `OPENROUTER_MODEL`     | Default model when the client doesn't send one. Must be one of the IDs in `lib/ai-models.ts`. |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL used for metadata, sitemap, and robots. Defaults to `https://daylo.app`.        |
 
-5. In the VS Code Explorer, copy `.env.example` and name the copy `.env.local`. Add your OpenRouter key to `OPENROUTER_API_KEY` in `.env.local`. Keep this file private; it is excluded by `.gitignore`. Never put the key in a `NEXT_PUBLIC_` variable or in frontend code. You can skip this step to run Daylo without AI.
-6. Start the development server in the terminal:
+## Scripts
 
-   ```powershell
-   npm run dev
-   ```
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Start the dev server                                    |
+| `npm run build`     | Production build                                        |
+| `npm start`         | Serve the production build                              |
+| `npm test`          | Unit, API-route, and app-flow tests (Vitest)            |
+| `npm run typecheck` | TypeScript check                                        |
+| `npm run format`    | Format everything with Prettier                         |
+| `npm run check`     | Typecheck, format check, and tests — run before pushing |
 
-7. Open [http://localhost:3000](http://localhost:3000) in your browser. Press **Ctrl+C** in the terminal to stop the server.
+## Project structure
 
-To create and run the production build from VS Code, use `npm run build` and then `npm start` in the terminal.
-
-## Run locally
-
-1. Install Node.js 20.9 or later.
-2. In this folder run `npm install`.
-3. Copy `.env.example` to `.env.local` and set `OPENROUTER_API_KEY` on your local server. Never use a `NEXT_PUBLIC_` variable for this key.
-4. Run `npm run dev`, then visit `http://localhost:3000`.
-
-The app works without an AI key. AI requests show a setup message until the key is configured. `OPENROUTER_MODEL` accepts only the free model IDs listed in `app/api/assistant/route.ts`; the default is `minimax/minimax-m3.1-flash:free`. You can choose another allowed free model in **Settings → AI & Privacy**.
+```
+app/
+  api/assistant/route.ts     OpenRouter proxy: validation, rate limit, model fallback
+  components/
+    AppShell.tsx             Landing ↔ workspace switch, onboarding, section routing
+    workspace/
+      WorkspaceProvider.tsx  All persisted state and domain actions (useWorkspace)
+      views/                 One component per section (Today, Tasks, Notes, …)
+      …                      Sidebar, Topbar, TaskList, ItemDialog, etc.
+    assistant/               Chat panel, conversation history, message rendering
+    onboarding/              Name prompt and guided tour
+    landing/                 Marketing page
+    ui/                      Small shared primitives (menu, empty state, progress)
+  hooks/                     Focus timer, breathing session, automation runner, reminders, clock
+lib/
+  productivity.ts            Domain types and pure functions (unit tested)
+  storage.ts                 localStorage keys and the usePersistentState hook
+  assistant.ts               Client-side assistant request and reply cache
+  ai-models.ts               Allowed free models (shared by client and server)
+  breathing.ts               Breathing patterns and pure session timing (unit tested)
+  ambient.ts                 Web Audio soundscapes (generated live, no audio files)
+  backup.ts, dates.ts, …     Focused helpers
+tests/                       Vitest + Testing Library
+```
 
 ## Data and integration boundaries
 
-Tasks, notes, goals, habit checkmarks, assistant chat, and focus timer state are stored in this browser's local storage. There is no authentication, cloud sync, PostgreSQL database, or user isolation in this demo build. Do not use it for multiple users or sensitive records. Settings can clear local demo data.
-
-The AI endpoint runs server-side and sends the recent conversation plus a small selection of incomplete tasks and goals to OpenRouter. Free model providers may have their own retention and usage policies; avoid confidential data. The endpoint only returns text. It does not execute model instructions or mutate application data.
-
-Calendar is an internal task preview. Device-wide screen-time data is unavailable to an ordinary browser, so Daylo does not fabricate it. Automation Studio can save recurring task rules locally and create their task while Daylo is open at the configured time; browser automation cannot reliably run while the app is closed, so that requires a background server scheduler. Authentication, production database, real reminders/notifications, external calendar sync, and server scheduling remain to be configured before production multi-user use.
-
-## Build
-
-Run `npm test` for the unit and app-flow suite, `npm run typecheck` for the TypeScript check, and `npm run build` to create a production build. Then run `npm start` to serve it. GSAP powers reduced-motion-aware page entrances, landing-page scroll reveals, and assistant minimize motion. Assistant conversations, profile name, selected free model, and appearance are saved in local storage.
+- **Storage.** Tasks, notes, goals, habit check-ins, chats, and settings live in this browser only. There is no
+  account, sync, or multi-user isolation. Settings can export, import, and clear the data.
+- **AI.** The assistant sends the recent conversation plus a few open tasks, goals, and today's habits to OpenRouter.
+  Free model providers have their own retention policies, so avoid confidential data. Replies are text only; the model
+  cannot change your data.
+- **Calendar** is an internal view of today's open tasks; external calendars are not connected.
+- **Automations and reminders** run only while Daylo is open in a tab. Running them while the app is closed would
+  need a server-side scheduler.
+- **Screen time** is not available to web pages, so Daylo doesn't estimate it.

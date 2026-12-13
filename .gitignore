@@ -1,5 +1,11 @@
+# dependencies
 node_modules/
+
+# Next.js
 .next/
+next-env.d.ts
+*.tsbuildinfo
+
+# environment (keep the example)
 .env*
 !.env.example
-*.tsbuildinfo

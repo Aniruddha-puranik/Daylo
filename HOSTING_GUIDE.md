@@ -11,7 +11,7 @@ This setup uses GitHub to store and version the project, and Vercel to build and
 
 ## 1. Prepare the project
 
-1. Open the `UI` folder in VS Code. It is the folder containing `package.json` and this guide.
+1. Open the project folder (the one containing `package.json` and this guide) in VS Code.
 2. In the VS Code terminal, install dependencies and check the app locally:
 
    ```powershell
@@ -26,7 +26,7 @@ This setup uses GitHub to store and version the project, and Vercel to build and
 
 ## 2. Push the project to GitHub
 
-Create an empty GitHub repository. Do not initialize it with a README if you already have this project README. Then, from the `UI` folder, run:
+Create an empty GitHub repository. Do not initialize it with a README if you already have this project README. Then, from the project folder, run:
 
 ```powershell
 git init
@@ -48,14 +48,14 @@ If the folder is already a Git repository or already has a remote, do not run `g
 ## 3. Deploy with Vercel
 
 1. In Vercel, choose **Add New → Project** and import the GitHub repository.
-2. Set **Root Directory** to `UI` if the repository contains this app inside a `UI` subfolder. If the repository itself is the `UI` folder, leave the root as `.`.
+2. Leave **Root Directory** as `.` unless the app lives in a subfolder of the repository; in that case, point it at the folder containing `package.json`.
 3. Let Vercel detect Next.js. The build command is `npm run build`; the output setting should remain the Next.js default.
 4. In the project's **Settings → Environment Variables**, add:
 
-   | Name | Value |
-   | --- | --- |
-   | `OPENROUTER_API_KEY` | Your newly rotated OpenRouter key |
-   | `OPENROUTER_MODEL` | Optional; for example `minimax/minimax-m3.1-flash:free` |
+   | Name                 | Value                                                   |
+   | -------------------- | ------------------------------------------------------- |
+   | `OPENROUTER_API_KEY` | Your newly rotated OpenRouter key                       |
+   | `OPENROUTER_MODEL`   | Optional; for example `minimax/minimax-m3.1-flash:free` |
 
    Add the key to **Production** and, if you will test preview deployments, **Preview**. Do not prefix it with `NEXT_PUBLIC_`.
 
@@ -72,6 +72,6 @@ If the folder is already a Git repository or already has a remote, do not run `g
 
 ## Current product limits
 
-Daylo currently stores tasks, notes, goals, habits, settings, and conversations in each user's browser. Data does not sync between devices or browsers. The app does not yet have accounts, a shared database, authentication, or rate limiting. Before inviting multiple users or posting the URL publicly, add authentication, server-side data storage with per-user access controls, and API request limits.
+Daylo currently stores tasks, notes, goals, habits, settings, and conversations in each user's browser. Data does not sync between devices or browsers. The app does not yet have accounts, a shared database, or authentication. The assistant endpoint has a basic in-memory rate limit (25 requests per minute per IP, per server instance), which is not a substitute for real per-user limits. Before inviting multiple users or posting the URL publicly, add authentication, server-side data storage with per-user access controls, and API request limits.
 
 Free OpenRouter models can be rate-limited or unavailable. Model fallbacks improve availability, but they cannot guarantee a response when the whole free pool is unavailable.
