@@ -14,28 +14,9 @@ import { updateSettings } from '@/lib/db/wellbeing';
 import { useInstallPrompt } from '@/lib/install';
 import { notificationPermission, requestNotifications } from '@/lib/notify';
 import { applyTheme, readTheme, type ThemeChoice } from '@/lib/theme';
+import { AiKeySection } from './AiKeySection';
+import { Row, Section } from './parts';
 import styles from './SettingsView.module.css';
-
-function Row({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className={styles.row}>
-      <div className={styles.rowText}>
-        <span className={styles.rowTitle}>{title}</span>
-        {hint && <span className="hint">{hint}</span>}
-      </div>
-      <div className={styles.control}>{children}</div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className={styles.section}>
-      <h2 className="eyebrow">{title}</h2>
-      <div className={`card ${styles.card}`}>{children}</div>
-    </section>
-  );
-}
 
 const noSubscribe = () => () => undefined;
 
@@ -247,10 +228,10 @@ export function SettingsView() {
           )}
         </Section>
 
-        <Section title="Planner">
+        <Section title="Planner" id="ai">
           <Row
             title="Plan my day"
-            hint="Suggests time blocks for today. Works on your device; AI makes it smarter when the server has a key."
+            hint="Suggests time blocks for today. Works on your device; AI makes it smarter when connected."
           >
             <Switch
               label="Plan my day"
@@ -258,6 +239,7 @@ export function SettingsView() {
               onChange={(plannerEnabled) => save({ plannerEnabled })}
             />
           </Row>
+          <AiKeySection />
         </Section>
 
         <Section title="App">

@@ -9,7 +9,8 @@ weekly review. Everything is stored on your device. No account, works offline, i
 - **Quick add in plain language.** `Call Sam tomorrow 4pm #work !1 ~20m` or `Standup every weekday 9:30am`.
   Press <kbd>N</kbd> anywhere to add, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> to search and jump.
 - **Plan my day.** Lays today's tasks out as time blocks you approve before anything changes. Works on the device;
-  uses AI for smarter plans when the server has an OpenRouter key.
+  uses AI for smarter plans when the server has an OpenRouter key, or when you connect your own OpenRouter account
+  in Settings.
 - **Focus.** Pomodoro-style timer that keeps running while you move around the app, with automatic breaks.
 - **Meditate.** Twelve guided sessions (beginners, stress, focus, sleep, kindness, morning) from 3 to 30 minutes,
   with recorded narration, captions, background sound and an unguided timer.
@@ -63,6 +64,12 @@ Friday across time zones and daylight saving.
 the model invented, and is rate limited per client (shared across instances when Upstash Redis is configured). If
 the AI is unavailable, the app falls back to the on-device planner.
 
+**Your own OpenRouter key.** People can connect their own OpenRouter account in Settings (OAuth with PKCE, or by
+pasting a key), so planning runs on their account. Following OpenRouter's guidance, the key is never stored where page
+scripts can read it: the server trades the sign-in code for the key and returns it in an encrypted (AES-256-GCM),
+`HttpOnly`, `SameSite=Strict` cookie scoped to `/api`. Daylo keeps no copy, and backups and exports never include it.
+`/api/plan` uses that key first, then the server's, then the on-device planner. Requires `KEY_COOKIE_SECRET`.
+
 ## Meditation narration
 
 The narration in `public/voice` is generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
@@ -78,9 +85,9 @@ npm run generate -- --voice bf_emma           # switch voice (re-renders everyth
 
 ## Deploying
 
-Any Node host works; Vercel needs no configuration. Set `OPENROUTER_API_KEY` (and optionally
+Any Node host works; Vercel needs no configuration. Set `OPENROUTER_API_KEY` and `KEY_COOKIE_SECRET` (and optionally
 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` and `NEXT_PUBLIC_SITE_URL`) in the host's environment
-settings, never in a committed file.
+settings, never in a committed file. Without `KEY_COOKIE_SECRET` the "connect your own account" option is hidden.
 
 ## Roadmap
 

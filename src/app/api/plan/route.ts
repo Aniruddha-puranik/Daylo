@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { planRequestSchema, planSchema, sanitizePlan, type PlanRequest } from '@/lib/planner';
+import { crossSite, userKey } from '@/lib/server/openrouter';
 import { clientId, rateLimit } from '@/lib/server/rate-limit';
 
 /** Free OpenRouter models, tried in order until one returns a valid plan. */
@@ -11,6 +12,8 @@ const MODELS = [
 
 const MAX_BODY = 32 * 1024;
 const LIMIT = 8;
+/** People using their own key pay for it, so they get more room. */
+const OWN_KEY_LIMIT = 20;
 const WINDOW_SECONDS = 60;
 
 const error = (status: number, code: string, message: string) =>
@@ -49,15 +52,17 @@ function extractJson(text: string): unknown {
 }
 
 export async function POST(request: NextRequest) {
-  // Only this app's pages may spend the key.
-  const origin = request.headers.get('origin');
-  if (origin && new URL(origin).host !== request.headers.get('host')) {
-    return error(403, 'forbidden', 'Cross-site requests are not allowed.');
-  }
-  const key = process.env.OPENROUTER_API_KEY;
+  // Only this app's pages may spend a key.
+  if (crossSite(request)) return error(403, 'forbidden', 'Cross-site requests are not allowed.');
+
+  // The person's own key (connected in Settings) comes first, then the server's.
+  const own = userKey(request);
+  const key = own ?? process.env.OPENROUTER_API_KEY;
   if (!key) return error(503, 'not_configured', 'The AI planner is not configured on this server.');
 
-  const limit = await rateLimit(`plan:${clientId(request.headers)}`, LIMIT, WINDOW_SECONDS);
+  const limit = own
+    ? await rateLimit(`plan-own:${clientId(request.headers)}`, OWN_KEY_LIMIT, WINDOW_SECONDS)
+    : await rateLimit(`plan:${clientId(request.headers)}`, LIMIT, WINDOW_SECONDS);
   if (!limit.ok) {
     return NextResponse.json(
       { error: 'rate_limited', message: 'Too many plans in a minute. Try again shortly.' },
@@ -100,6 +105,10 @@ export async function POST(request: NextRequest) {
         signal: AbortSignal.timeout(20_000),
         cache: 'no-store',
       });
+      // A revoked or out-of-credit personal key will fail the same way on every model.
+      if (own && (response.status === 401 || response.status === 402 || response.status === 403)) {
+        return error(response.status, 'own_key_rejected', 'OpenRouter rejected your key.');
+      }
       if (!response.ok) continue;
       const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
       const content = data.choices?.[0]?.message?.content;

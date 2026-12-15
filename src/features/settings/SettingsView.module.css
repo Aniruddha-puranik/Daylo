@@ -58,3 +58,80 @@
 .about {
   text-align: center;
 }
+
+.warn {
+  color: var(--danger);
+}
+
+.paste {
+  display: grid;
+  padding: 0 0 14px;
+}
+
+.linkButton {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--fast) var(--ease);
+}
+
+.linkButton:hover {
+  color: var(--ink);
+}
+
+.pasteForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.pasteForm :global(.input) {
+  flex: 1 1 240px;
+  margin-top: 10px;
+  font-family: ui-monospace, monospace;
+}
+
+.pasteForm button {
+  margin-top: 10px;
+}
+
+.problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.spin {
+  width: 16px;
+  height: 16px;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.connect {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.connect > svg {
+  width: 28px;
+  height: 28px;
+}

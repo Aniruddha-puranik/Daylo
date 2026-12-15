@@ -21,6 +21,8 @@ const FALLBACK_NOTICE: Record<string, string> = {
   rate_limited: 'The AI planner is busy. This plan was made on your device instead.',
   unavailable: 'The AI models did not answer in time. This plan was made on your device instead.',
   offline: 'You are offline. This plan was made on your device.',
+  own_key_rejected:
+    'OpenRouter turned down your key (it may be revoked or out of credit), so this plan was made on your device. Check it in Settings.',
 };
 
 /**
