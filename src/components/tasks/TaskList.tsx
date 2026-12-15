@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence } from 'motion/react';
 import { useMemo } from 'react';
 import { useProjects, useSettings, useToday } from '@/lib/db/hooks';
 import type { Task } from '@/lib/db/schema';
@@ -33,17 +34,20 @@ export function TaskList({
         </header>
       )}
       <ul className={styles.list}>
-        {tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            project={task.projectId ? byId.get(task.projectId) : undefined}
-            today={today}
-            hour12={hour12}
-            showDate={showDate}
-            showProject={showProject}
-          />
-        ))}
+        {/* Rows already on screen do not animate in; added and finished ones do. */}
+        <AnimatePresence initial={false}>
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              project={task.projectId ? byId.get(task.projectId) : undefined}
+              today={today}
+              hour12={hour12}
+              showDate={showDate}
+              showProject={showProject}
+            />
+          ))}
+        </AnimatePresence>
       </ul>
     </section>
   );

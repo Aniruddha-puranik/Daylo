@@ -7,6 +7,7 @@ import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { TaskComposer } from '@/components/tasks/TaskComposer';
 import { TaskList, TaskListSkeleton } from '@/components/tasks/TaskList';
 import { Dialog } from '@/components/ui/Dialog';
+import { SproutSpot } from '@/components/art/Spots';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useToast } from '@/components/ui/Toast';
@@ -89,7 +90,7 @@ export function ProjectView({ id }: { id: string }) {
         ) : view.open.length ? (
           <TaskList tasks={view.open} showProject={false} />
         ) : (
-          <EmptyState icon={Check} title="Nothing open here">
+          <EmptyState art={<SproutSpot />} title="Nothing open here">
             Add the next step above.
           </EmptyState>
         )}

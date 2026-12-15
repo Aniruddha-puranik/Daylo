@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CountUp } from '@/components/motion/CountUp';
 import { TaskList } from '@/components/tasks/TaskList';
 import { useTaskActions } from '@/components/tasks/useTaskActions';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -74,22 +75,30 @@ export function ReviewView() {
         {label(first)} – {label(week[6]!)}
       </PageHeader>
 
-      <section className={styles.stats}>
+      <section className={`${styles.stats} stagger`} key={first}>
         <div className={styles.stat}>
           <span className="eyebrow">Tasks done</span>
-          <strong className="display">{stats.completed.length}</strong>
+          <strong className="display">
+            <CountUp value={stats.completed.length} />
+          </strong>
         </div>
         <div className={styles.stat}>
           <span className="eyebrow">Focus time</span>
-          <strong className="display">{formatDuration(stats.focusMinutes)}</strong>
+          <strong className="display">
+            <CountUp value={stats.focusMinutes} format={(n) => formatDuration(Math.round(n))} />
+          </strong>
         </div>
         <div className={styles.stat}>
           <span className="eyebrow">Habits kept</span>
-          <strong className="display">{habitScore === null ? '—' : `${Math.round(habitScore * 100)}%`}</strong>
+          <strong className="display">
+            {habitScore === null ? '—' : <CountUp value={habitScore * 100} format={(n) => `${Math.round(n)}%`} />}
+          </strong>
         </div>
         <div className={styles.stat}>
           <span className="eyebrow">Breathing</span>
-          <strong className="display">{stats.breatheSessions}</strong>
+          <strong className="display">
+            <CountUp value={stats.breatheSessions} />
+          </strong>
         </div>
       </section>
 
@@ -102,9 +111,14 @@ export function ReviewView() {
             <i className={styles.keyFocus} /> Focus minutes
           </span>
         </div>
-        <div className={styles.bars}>
-          {stats.perDay.map((day) => (
-            <div key={day.date} className={styles.day} data-today={day.date === today || undefined}>
+        <div className={styles.bars} key={first}>
+          {stats.perDay.map((day, index) => (
+            <div
+              key={day.date}
+              className={styles.day}
+              data-today={day.date === today || undefined}
+              style={{ '--i': index } as React.CSSProperties}
+            >
               <div className={styles.columns}>
                 <span
                   className={styles.barTasks}

@@ -1,9 +1,9 @@
 'use client';
 
-import { Inbox } from 'lucide-react';
 import { useMemo } from 'react';
 import { TaskComposer } from '@/components/tasks/TaskComposer';
 import { TaskList, TaskListSkeleton } from '@/components/tasks/TaskList';
+import { TraySpot } from '@/components/art/Spots';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTasks } from '@/lib/db/hooks';
@@ -25,7 +25,7 @@ export function InboxView() {
         ) : inbox.length ? (
           <TaskList tasks={inbox} showProject={false} />
         ) : (
-          <EmptyState icon={Inbox} title="Inbox zero">
+          <EmptyState art={<TraySpot />} title="Inbox zero">
             Anything you add without a project lands here.
           </EmptyState>
         )}

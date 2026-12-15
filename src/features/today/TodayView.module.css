@@ -74,3 +74,23 @@
 .habit[aria-pressed='true'] .habitCheck {
   background: var(--habit);
 }
+
+.thought {
+  margin-top: 12px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--ink-3);
+  animation: rise 700ms var(--ease) 400ms both;
+}
+
+.habit[aria-pressed='true'] .habitCheck {
+  animation: habit-pop 420ms var(--ease);
+}
+
+@keyframes habit-pop {
+  40% {
+    transform: scale(1.3);
+  }
+}

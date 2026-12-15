@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { TimerProvider } from '@/components/focus/TimerProvider';
+import { PageTransition } from '@/components/motion/PageTransition';
 import { TaskDetailProvider } from '@/components/tasks/TaskDetailProvider';
 import { ToastProvider, useToast } from '@/components/ui/Toast';
 import { importFromV1, purgeDeleted } from '@/lib/db/backup';
@@ -51,7 +52,9 @@ function Frame({ children }: { children: React.ReactNode }) {
         <Sidebar projects={projects} counts={counts} />
       </div>
       <main id="main" className={styles.main} tabIndex={-1}>
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content}>
+          <PageTransition>{children}</PageTransition>
+        </div>
       </main>
       <div className={styles.mobile}>
         <MobileNav projects={projects} />

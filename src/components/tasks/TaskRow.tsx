@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Clock, FileText, Repeat } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { formatDay, formatDuration, formatTime } from '@/lib/dates';
 import type { Project, Task } from '@/lib/db/schema';
@@ -63,7 +64,14 @@ export function TaskRow({ task, project, today, hour12, showDate = true, showPro
   ].filter(Boolean);
 
   return (
-    <li className={`${styles.row} ${done ? styles.done : ''} ${leaving ? styles.leaving : ''}`}>
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+      className={`${styles.row} ${done ? styles.done : ''} ${leaving ? styles.leaving : ''}`}
+    >
       <button
         type="button"
         className={`${styles.check} ${styles[`p${task.priority}`]}`}
@@ -87,6 +95,6 @@ export function TaskRow({ task, project, today, hour12, showDate = true, showPro
           </span>
         )}
       </button>
-    </li>
+    </motion.li>
   );
 }

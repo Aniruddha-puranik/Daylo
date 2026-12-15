@@ -208,6 +208,12 @@ p {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* ---------- base ---------- */
@@ -523,4 +529,66 @@ p {
 
 .rise {
   animation: rise var(--slow) var(--ease) both;
+}
+
+/* ---------- page transitions (View Transitions API) ---------- */
+
+::view-transition-old(.page-exit) {
+  animation: 140ms var(--ease) both page-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 360ms var(--ease) 60ms both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ---------- motion helpers ---------- */
+
+.stagger > * {
+  animation: rise 520ms var(--ease) both;
+}
+
+.stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.stagger > :nth-child(5) {
+  animation-delay: 240ms;
+}
+
+.stagger > :nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+.lift {
+  transition:
+    transform var(--slow) var(--ease),
+    box-shadow var(--slow) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }

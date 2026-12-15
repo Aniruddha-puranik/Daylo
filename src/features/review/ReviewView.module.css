@@ -6,11 +6,28 @@
 }
 
 .stat {
+  --tint: var(--brand);
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: 2px;
   padding: 16px 18px;
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--tint) 18%, transparent), transparent 65%),
+    var(--surface-2);
+}
+
+.stat:nth-child(2) {
+  --tint: var(--sky);
+}
+
+.stat:nth-child(3) {
+  --tint: var(--amber);
+}
+
+.stat:nth-child(4) {
+  --tint: var(--plum);
 }
 
 .stat strong {
@@ -108,5 +125,16 @@
 @media (max-width: 640px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.columns span {
+  transform-origin: bottom;
+  animation: grow 700ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 150ms);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
   }
 }

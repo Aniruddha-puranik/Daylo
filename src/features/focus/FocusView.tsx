@@ -56,7 +56,7 @@ export function FocusView() {
         One thing at a time. Breaks follow automatically, with a longer one every {LONG_BREAK_EVERY} sessions.
       </PageHeader>
 
-      <section className={`card ${styles.timer}`} data-mode={state.mode}>
+      <section className={`card ${styles.timer}`} data-mode={state.mode} data-running={running || undefined}>
         <Segmented
           label="Timer mode"
           value={state.mode}
@@ -69,6 +69,7 @@ export function FocusView() {
           role="timer"
           aria-label={`${MODE_LABEL[state.mode]}: ${formatClock(remaining)} left`}
         >
+          <span className={styles.aura} aria-hidden="true" />
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r={RADIUS} className={styles.track} />
             <circle

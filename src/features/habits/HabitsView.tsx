@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, Flame, Pencil, Plus, Sprout, Trash2 } from 'lucide-react';
+import { Check, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ColorPicker } from '@/components/projects/ProjectDialog';
 import { Dialog } from '@/components/ui/Dialog';
+import { SproutSpot } from '@/components/art/Spots';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useToast } from '@/components/ui/Toast';
@@ -44,7 +45,7 @@ export function HabitsView() {
 
       {habits?.length === 0 && (
         <EmptyState
-          icon={Sprout}
+          art={<SproutSpot />}
           title="Start with one small habit"
           action={
             <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>

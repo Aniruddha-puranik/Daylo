@@ -1,4 +1,7 @@
 .row {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 6px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -42,10 +45,58 @@
   color: var(--c);
 }
 
+.check {
+  position: relative;
+}
+
+.check::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .check[aria-pressed='true'] {
   background: var(--c);
   color: var(--surface);
-  transform: scale(1.08);
+  animation: pop 420ms var(--ease);
+}
+
+.check[aria-pressed='true']::after {
+  animation: burst 520ms var(--ease);
+}
+
+.check[aria-pressed='true'] svg {
+  animation: tick 320ms var(--ease) both;
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes tick {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 .p1 {
@@ -121,8 +172,11 @@
   text-decoration-color: var(--ink-4);
 }
 
-.leaving {
-  opacity: 0.4;
+.leaving .title {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-4);
+  transition: color var(--slow) var(--ease);
 }
 
 @media (max-width: 560px) {
