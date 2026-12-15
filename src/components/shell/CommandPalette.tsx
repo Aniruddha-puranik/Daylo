@@ -54,11 +54,15 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Keep the last view on screen while the menu fades out; the Dialog unmounts it afterwards, so it opens fresh.
+  const [shown, setShown] = useState(mode);
+  if (mode && mode !== shown) setShown(mode);
+
   return (
     <PaletteContext.Provider value={api}>
       {children}
       <Dialog open={mode !== null} onClose={() => setMode(null)} title="Command menu" hideTitle variant="palette">
-        {mode && <Palette mode={mode} onClose={() => setMode(null)} />}
+        {shown && <Palette mode={shown} onClose={() => setMode(null)} />}
       </Dialog>
     </PaletteContext.Provider>
   );

@@ -1,0 +1,27 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mark {
+  flex: none;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgb(31 61 44 / 0.25);
+}
+
+.sun {
+  transition: transform 600ms var(--spring);
+}
+
+/* The sun rises a touch when you point at the logo. */
+.logo:hover .sun,
+a:hover > .logo .sun {
+  transform: translateY(-1.5px);
+}
+
+.word {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink);
+}

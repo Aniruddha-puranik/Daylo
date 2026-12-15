@@ -30,7 +30,7 @@ const FALLBACK_NOTICE: Record<string, string> = {
 export function PlannerDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onClose={onClose} title="Plan my day" variant="panel">
-      {open && <Planner onClose={onClose} />}
+      <Planner onClose={onClose} />
     </Dialog>
   );
 }

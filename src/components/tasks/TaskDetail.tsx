@@ -20,9 +20,12 @@ const ESTIMATES = [5, 10, 15, 25, 30, 45, 60, 90, 120, 180];
 export function TaskDetail({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
   const task = useLiveQuery(() => (taskId ? db.tasks.get(taskId) : undefined), [taskId]);
   const visible = Boolean(taskId && task && task.deletedAt === null);
+  // Keep showing the last task while the panel slides away after closing.
+  const [shown, setShown] = useState(task);
+  if (task && task !== shown) setShown(task);
   return (
     <Dialog open={visible} onClose={onClose} title="Task" hideTitle variant="panel">
-      {task && <TaskForm key={task.id} task={task} onClose={onClose} />}
+      {shown && <TaskForm key={shown.id} task={shown} onClose={onClose} />}
     </Dialog>
   );
 }

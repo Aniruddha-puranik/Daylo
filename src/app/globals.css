@@ -68,6 +68,8 @@
 
   /* motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* A little overshoot, for things that snap into place. */
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --fast: 140ms;
   --slow: 260ms;
 
@@ -450,6 +452,53 @@ p {
   height: 13px;
 }
 
+/* Chips that toggle (aria-pressed): outlined when off, solid when on. :where keeps specificity low so a
+   component's own sizing still applies. */
+.chip:where(button) {
+  height: 34px;
+  padding: 0 14px;
+  gap: 7px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease),
+    box-shadow var(--slow) var(--ease);
+}
+
+.chip:where(button) svg {
+  width: 15px;
+  height: 15px;
+}
+
+.chip:where(button):hover:not([aria-pressed='true']) {
+  border-color: var(--ink-4);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.chip:where(button):active {
+  transform: scale(0.95);
+}
+
+.chip:where(button)[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--brand) 35%, transparent);
+  animation: chip-pop 320ms var(--spring);
+}
+
+@keyframes chip-pop {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
 .dot {
   width: 8px;
   height: 8px;
@@ -475,12 +524,15 @@ p {
 
 .switch {
   position: relative;
-  width: 40px;
-  height: 24px;
+  width: 44px;
+  height: 26px;
   flex: none;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface-3);
-  transition: background var(--fast) var(--ease);
+  transition:
+    background var(--slow) var(--ease),
+    border-color var(--slow) var(--ease);
 }
 
 .switch::after {
@@ -490,22 +542,32 @@ p {
   left: 3px;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
-  background: #fff;
+  border-radius: 999px;
+  background: var(--ink-3);
   box-shadow: var(--shadow-sm);
-  transition: transform var(--slow) var(--ease);
+  transition:
+    transform 380ms var(--spring),
+    width var(--fast) var(--ease),
+    background var(--slow) var(--ease);
+}
+
+/* Press: the knob stretches toward where it is going. */
+.switch:active::after {
+  width: 23px;
 }
 
 .switch[aria-checked='true'] {
+  border-color: transparent;
   background: var(--brand);
 }
 
 .switch[aria-checked='true']::after {
-  transform: translateX(16px);
+  background: var(--brand-ink);
+  transform: translateX(18px);
 }
 
-[data-theme='dark'] .switch[aria-checked='true']::after {
-  background: var(--brand-ink);
+.switch[aria-checked='true']:active::after {
+  transform: translateX(13px);
 }
 
 .skeleton {

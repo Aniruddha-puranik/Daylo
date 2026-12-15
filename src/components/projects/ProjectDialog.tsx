@@ -30,7 +30,7 @@ export function ColorPicker({ value, onChange }: { value: ProjectColor; onChange
 export function ProjectDialog({ open, onClose, project }: { open: boolean; onClose: () => void; project?: Project }) {
   return (
     <Dialog open={open} onClose={onClose} title={project ? 'Edit project' : 'New project'}>
-      {open && <ProjectForm project={project} onClose={onClose} />}
+      <ProjectForm project={project} onClose={onClose} />
     </Dialog>
   );
 }

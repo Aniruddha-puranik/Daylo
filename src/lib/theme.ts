@@ -26,6 +26,14 @@ export function applyTheme(choice: ThemeChoice): void {
   } catch {
     // Private mode: the theme still applies for this visit.
   }
-  document.documentElement.dataset.theme = resolveTheme(choice);
-  window.dispatchEvent(new Event('daylo:theme'));
+  const next = resolveTheme(choice);
+  const root = document.documentElement;
+  const swap = () => {
+    root.dataset.theme = next;
+    window.dispatchEvent(new Event('daylo:theme'));
+  };
+  // Crossfade the whole page between themes where the browser supports it and motion is welcome.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (root.dataset.theme !== next && !calm && 'startViewTransition' in document) document.startViewTransition(swap);
+  else swap();
 }

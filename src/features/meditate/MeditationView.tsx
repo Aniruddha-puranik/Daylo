@@ -160,12 +160,16 @@ function Details({ meditation, onBegin }: { meditation: Meditation; onBegin: (se
             <strong>Voice guide</strong>
             <span className="hint">A calm voice talks you through. Turn it off to follow the captions only.</span>
           </div>
-          {voiceOn && (
-            <button type="button" className="btn btn-sm" onClick={() => void preview()}>
-              {previewing ? <Pause aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-              {previewing ? 'Stop' : 'Hear it'}
-            </button>
-          )}
+          <button
+            type="button"
+            className={`btn btn-sm ${styles.hear}`}
+            onClick={() => void preview()}
+            disabled={!voiceOn}
+            data-playing={previewing || undefined}
+          >
+            {previewing ? <Pause aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+            {previewing ? 'Stop' : 'Hear it'}
+          </button>
           <Switch label="Voice guide" checked={voiceOn} onChange={setVoiceOn} />
         </div>
 

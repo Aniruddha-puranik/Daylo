@@ -1,8 +1,11 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import styles from './Dialog.module.css';
+
+/** Matches the exit transition in Dialog.module.css. */
+const CLOSE_MS = 240;
 
 type DialogProps = {
   open: boolean;
@@ -22,6 +25,9 @@ type DialogProps = {
 export function Dialog({ open, onClose, title, hideTitle, variant = 'modal', children, footer }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Content stays mounted while the closing animation plays, then unmounts.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -32,6 +38,10 @@ export function Dialog({ open, onClose, title, hideTitle, variant = 'modal', chi
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     }
     if (!open && dialog.open) dialog.close();
+    if (!open) {
+      const id = window.setTimeout(() => setMounted(false), CLOSE_MS);
+      return () => window.clearTimeout(id);
+    }
   }, [open]);
 
   return (
@@ -49,7 +59,7 @@ export function Dialog({ open, onClose, title, hideTitle, variant = 'modal', chi
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {open && (
+      {mounted && (
         <div className={styles.body}>
           <header className={hideTitle ? styles.floating : styles.header}>
             <h2 id={titleId} className={hideTitle ? 'visually-hidden' : styles.title}>

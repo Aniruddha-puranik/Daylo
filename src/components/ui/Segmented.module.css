@@ -1,29 +1,47 @@
 .group {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
 }
 
 .option {
-  height: 30px;
-  padding: 0 14px;
+  position: relative;
+  height: 32px;
+  padding: 0 16px;
   border-radius: 999px;
-  color: var(--ink-2);
+  color: var(--ink-3);
   font-size: var(--text-sm);
   font-weight: 600;
   transition:
+    color var(--fast) var(--ease),
     background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
+    transform var(--fast) var(--ease);
 }
 
-.option:hover {
+.option:hover:not([aria-checked='true']) {
   color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.option:active {
+  transform: scale(0.96);
 }
 
 .option[aria-checked='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
+  color: var(--brand-ink);
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+
+.label {
+  position: relative;
 }

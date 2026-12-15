@@ -8,17 +8,51 @@
   overflow: hidden;
 }
 
-.dialog::backdrop {
-  background: var(--overlay);
-  backdrop-filter: blur(2px);
+/*
+ * Open and close both animate: the closed state is the "from" and "to" of the transition, and allow-discrete keeps
+ * the dialog in the top layer until it has faded out. Browsers without this support simply open and close instantly.
+ */
+.dialog {
+  --hidden: translateY(10px) scale(0.97);
+  opacity: 0;
+  transform: var(--hidden);
+  transition:
+    opacity 240ms var(--ease),
+    transform 320ms var(--ease),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
 }
 
 .dialog[open] {
-  animation: enter var(--slow) var(--ease);
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: var(--hidden);
+  }
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition:
+    opacity 240ms var(--ease),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
 }
 
 .dialog[open]::backdrop {
-  animation: fade var(--slow) var(--ease);
+  opacity: 1;
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .body {
@@ -84,7 +118,7 @@
   max-height: 100dvh;
   margin: 0 0 0 auto;
   border-radius: var(--radius-xl) 0 0 var(--radius-xl);
-  animation-name: slide-in !important;
+  --hidden: translateX(48px);
 }
 
 .panel .body {
@@ -104,7 +138,7 @@
     max-height: 92dvh;
     margin: auto 0 0;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    animation-name: slide-up !important;
+    --hidden: translateY(60px);
   }
 
   .footer {
@@ -113,32 +147,5 @@
 
   .palette {
     margin-top: 8px;
-  }
-}
-
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-}
-
-@keyframes slide-in {
-  from {
-    transform: translateX(40px);
-    opacity: 0;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
   }
 }

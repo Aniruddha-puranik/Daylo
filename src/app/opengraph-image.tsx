@@ -20,11 +20,14 @@ export default function OpengraphImage() {
         color: '#18211b',
       }}
     >
-      <BrandMark size={96} inset={14} radius={26} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+        <BrandMark size={96} radius={26} />
+        <div style={{ fontSize: 56, letterSpacing: -1 }}>Daylo</div>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ fontSize: 88, letterSpacing: -2, lineHeight: 1 }}>A calm planner for your day.</div>
         <div style={{ fontSize: 34, color: '#4a544d' }}>
-          Tasks, focus, breathing and habits. Private on your device.
+          Tasks, focus, meditation and habits. Private on your device.
         </div>
       </div>
     </div>,
