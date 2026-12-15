@@ -57,3 +57,12 @@ export function playBreathCue(rising: boolean): void {
   if (!ctx) return;
   bell(ctx, rising ? 392 : 329.63, ctx.currentTime + 0.01, 1.2, 0.07);
 }
+
+/** A low singing-bowl bell that rings out slowly, to open and close a meditation. */
+export function playBell(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.02;
+  bell(ctx, 196, t, 6.5, 0.22);
+  bell(ctx, 293.66, t + 0.02, 5, 0.06);
+}

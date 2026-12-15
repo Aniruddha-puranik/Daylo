@@ -77,7 +77,7 @@ export const habitLogSchema = z.object({
 
 export const sessionSchema = z.object({
   ...base,
-  kind: z.enum(['focus', 'breathe']),
+  kind: z.enum(['focus', 'breathe', 'meditate']),
   date: isoDate,
   startedAt: timestamp,
   minutes: z

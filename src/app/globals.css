@@ -59,7 +59,7 @@
   --shadow-lg: 0 2px 6px rgb(24 33 27 / 0.06), 0 24px 60px -20px rgb(24 33 27 / 0.32);
 
   /* type */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: var(--font-display), ui-serif, Georgia, serif;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -137,9 +137,10 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.5;
+  /* Rounds Fraunces' letter shapes; Figtree has no SOFT axis and ignores it. */
+  font-variation-settings: 'SOFT' 100;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'cv11', 'ss01';
 }
 
 img,
@@ -220,8 +221,8 @@ p {
 
 .display {
   font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 420;
+  letter-spacing: -0.02em;
   line-height: 1.05;
 }
 

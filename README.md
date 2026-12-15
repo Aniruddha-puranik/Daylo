@@ -11,6 +11,8 @@ weekly review. Everything is stored on your device. No account, works offline, i
 - **Plan my day.** Lays today's tasks out as time blocks you approve before anything changes. Works on the device;
   uses AI for smarter plans when the server has an OpenRouter key.
 - **Focus.** Pomodoro-style timer that keeps running while you move around the app, with automatic breaks.
+- **Meditate.** Twelve guided sessions (beginners, stress, focus, sleep, kindness, morning) from 3 to 30 minutes,
+  read aloud by a voice on your device, with captions, background sound and an unguided timer.
 - **Breathe.** Three guided patterns with synthesized ambient sound (no audio files).
 - **Habits.** Planned weekdays, streaks that skip rest days, a check-off strip on Today.
 - **Weekly review.** Tasks done, focus time, habit consistency, and overdue work to carry over.

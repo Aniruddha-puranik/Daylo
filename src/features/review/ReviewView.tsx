@@ -95,9 +95,9 @@ export function ReviewView() {
           </strong>
         </div>
         <div className={styles.stat}>
-          <span className="eyebrow">Breathing</span>
+          <span className="eyebrow">Mindful minutes</span>
           <strong className="display">
-            <CountUp value={stats.breatheSessions} />
+            <CountUp value={stats.mindfulMinutes} format={(n) => formatDuration(Math.round(n))} />
           </strong>
         </div>
       </section>

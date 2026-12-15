@@ -1,0 +1,175 @@
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  overflow: hidden;
+  margin-bottom: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: inherit;
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--slow) var(--ease),
+    transform var(--slow) var(--ease);
+}
+
+.featured:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.featuredArt {
+  min-height: 240px;
+}
+
+.featuredBody {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  padding: 28px;
+}
+
+.featuredTitle {
+  font-size: clamp(2rem, 4vw, 2.6rem);
+}
+
+.meta {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.play {
+  margin-top: 8px;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter {
+  position: relative;
+  flex: none;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  transition: color var(--fast) var(--ease);
+}
+
+.filter[aria-selected='true'] {
+  color: var(--brand-ink);
+}
+
+.filter:hover:not([aria-selected='true']) {
+  background: var(--surface-2);
+}
+
+.filterPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--brand);
+}
+
+.filterLabel {
+  position: relative;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: inherit;
+}
+
+.cardArt {
+  aspect-ratio: 16 / 10;
+}
+
+.cardBody {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px 16px;
+}
+
+.cardTitle {
+  font-weight: 650;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.moreCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  color: inherit;
+}
+
+.moreCard > svg:first-child {
+  width: 22px;
+  height: 22px;
+  color: var(--brand);
+  flex: none;
+}
+
+.moreCard > span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+
+.arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform var(--fast) var(--ease);
+}
+
+.moreCard:hover .arrow {
+  transform: translateX(3px);
+}
+
+@media (max-width: 720px) {
+  .featured {
+    grid-template-columns: 1fr;
+  }
+
+  .featuredArt {
+    min-height: 180px;
+  }
+
+  .featuredBody {
+    padding: 20px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .more {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,4 +1,15 @@
-import { CalendarDays, ChartColumn, Inbox, Settings, Sprout, Sun, Timer, Wind, type LucideIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  ChartColumn,
+  Flower2,
+  Inbox,
+  Settings,
+  Sprout,
+  Sun,
+  Timer,
+  Wind,
+  type LucideIcon,
+} from 'lucide-react';
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; count?: 'today' | 'inbox' };
 
@@ -10,6 +21,7 @@ export const PLAN_NAV: NavItem[] = [
 
 export const WELLBEING_NAV: NavItem[] = [
   { href: '/focus', label: 'Focus', icon: Timer },
+  { href: '/meditate', label: 'Meditate', icon: Flower2 },
   { href: '/breathe', label: 'Breathe', icon: Wind },
   { href: '/habits', label: 'Habits', icon: Sprout },
 ];
@@ -17,8 +29,10 @@ export const WELLBEING_NAV: NavItem[] = [
 export const REVIEW_NAV: NavItem = { href: '/review', label: 'Review', icon: ChartColumn };
 export const SETTINGS_NAV: NavItem = { href: '/settings', label: 'Settings', icon: Settings };
 
+const byHref = (href: string) => [...PLAN_NAV, ...WELLBEING_NAV].find((item) => item.href === href)!;
+
 /** Phone tab bar: the four most-used places. Everything else is one tap away under "More". */
-export const TAB_NAV: NavItem[] = [PLAN_NAV[0]!, PLAN_NAV[1]!, WELLBEING_NAV[0]!, WELLBEING_NAV[2]!];
+export const TAB_NAV: NavItem[] = [byHref('/'), byHref('/upcoming'), byHref('/focus'), byHref('/meditate')];
 
 export function isActive(pathname: string, href: string): boolean {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);

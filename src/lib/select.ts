@@ -156,16 +156,17 @@ export function selectWeek(tasks: Task[], sessions: Session[], range: ISODate[])
     completed.push(task);
     perDay[index.get(day)!]!.tasks += 1;
   }
-  let breathe = 0;
+  let mindful = 0;
   for (const session of sessions) {
     if (session.deletedAt !== null || !inRange(session.date)) continue;
     if (session.kind === 'focus') perDay[index.get(session.date)!]!.focus += session.minutes;
-    else breathe += 1;
+    else mindful += session.minutes;
   }
   return {
     perDay,
     completed: completed.sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0)),
     focusMinutes: Math.round(perDay.reduce((sum, day) => sum + day.focus, 0)),
-    breatheSessions: breathe,
+    /** Breathing and meditation, together. */
+    mindfulMinutes: Math.round(mindful),
   };
 }

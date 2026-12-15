@@ -80,14 +80,23 @@ export class AmbientPlayer {
   private volume = 0.5;
   current: SoundscapeId | null = null;
 
+  /** Bumped by every play/stop/dispose, so a play() still waiting for the audio device knows it was superseded. */
+  private generation = 0;
+
   async play(id: SoundscapeId): Promise<void> {
     const AudioContextClass = audioContextClass();
     if (!AudioContextClass) return;
     if (this.current) this.stopSources(0.6);
 
-    this.context ??= new AudioContextClass();
-    await this.context.resume();
-    const context = this.context;
+    const generation = ++this.generation;
+    const context = (this.context ??= new AudioContextClass());
+    try {
+      await context.resume();
+    } catch {
+      return;
+    }
+    // Stopped, disposed or replaced while we waited: do nothing.
+    if (generation !== this.generation || this.context !== context) return;
 
     const master = context.createGain();
     master.gain.setValueAtTime(0, context.currentTime);
@@ -109,12 +118,14 @@ export class AmbientPlayer {
   }
 
   stop(): void {
+    this.generation += 1;
     this.stopSources(FADE_SECONDS);
     this.current = null;
   }
 
   /** Stops playback and releases the audio device. */
   dispose(): void {
+    this.generation += 1;
     this.stopSources(0);
     this.current = null;
     const context = this.context;
