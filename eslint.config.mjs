@@ -12,5 +12,10 @@ export default defineConfig([
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    // Command-line tools: printing progress is their job.
+    files: ['scripts/**'],
+    rules: { 'no-console': 'off' },
+  },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'public/sw.js']),
 ]);

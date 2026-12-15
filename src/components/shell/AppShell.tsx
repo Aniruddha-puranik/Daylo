@@ -37,8 +37,19 @@ function Frame({ children }: { children: React.ReactNode }) {
     const onChange = () => readTheme() === 'system' && applyTheme('system');
     media.addEventListener('change', onChange);
 
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+    if (!('serviceWorker' in navigator)) {
+      // No offline support in this browser.
+    } else if (process.env.NODE_ENV === 'production') {
       void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+    } else {
+      // A worker left over from a production run on this address would serve stale code during development.
+      void navigator.serviceWorker.getRegistrations().then((registrations) => {
+        if (!registrations.length) return;
+        void Promise.all(registrations.map((registration) => registration.unregister()))
+          .then(() => caches.keys())
+          .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+          .then(() => window.location.reload());
+      });
     }
     return () => media.removeEventListener('change', onChange);
   }, [toast]);

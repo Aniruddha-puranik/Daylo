@@ -1,6 +1,6 @@
 /**
- * The meditation voice, spoken by the browser's built-in speech engine (the Web Speech API), so there is nothing to
- * download and it works offline with the system's voices. The calmest available English voice is picked by default.
+ * The device's speech voice (Web Speech API). Meditations use recorded narration (see narrator.ts); this is only the
+ * fallback for a line without a clip, and it picks the most natural English voice available.
  */
 
 const STORAGE_KEY = 'daylo-voice';
@@ -69,6 +69,7 @@ export function speak(text: string, voice: SpeechSynthesisVoice | null): Promise
   if (!isSpeechSupported()) return Promise.resolve();
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(text);
+    voice ??= rankVoices(window.speechSynthesis.getVoices())[0] ?? null;
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;

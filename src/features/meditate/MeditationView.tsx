@@ -34,47 +34,28 @@ import {
   type Timeline,
 } from '@/lib/meditation';
 import { playBell } from '@/lib/sound';
-import {
-  isSpeechSupported,
-  loadVoices,
-  rankVoices,
-  readVoicePrefs,
-  saveVoicePrefs,
-  speak,
-  stopSpeaking,
-  type VoicePrefs,
-} from '@/lib/voice';
+import { clipSeconds, Narrator } from '@/lib/narrator';
+import { readVoicePrefs, saveVoicePrefs } from '@/lib/voice';
 import styles from './MeditationView.module.css';
 
 const SOUND_ICONS = { pad: Music, rain: CloudRain, waves: Waves } as const;
 const AMBIENT_VOLUME = 0.45;
 const DUCKED_VOLUME = 0.18;
 
-type Setup = { minutes: number; soundscape: SoundscapeId | null; voice: SpeechSynthesisVoice | null; voiceOn: boolean };
+type Setup = { minutes: number; soundscape: SoundscapeId | null; voiceOn: boolean };
 
-/** Voices on this device, best first, plus the saved preference. Loads after mount. */
-function useVoices() {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [prefs, setPrefs] = useState<VoicePrefs>({ enabled: true, voiceName: null });
-  const [supported, setSupported] = useState(true);
+/** Whether the voice guide is on: remembered on this device, read after mount. */
+function useVoiceGuide() {
+  const [enabled, setEnabled] = useState(true);
   useEffect(() => {
-    let alive = true;
-    void loadVoices().then((all) => {
-      if (!alive) return;
-      setSupported(isSpeechSupported());
-      setVoices(rankVoices(all));
-      setPrefs(readVoicePrefs());
-    });
-    return () => {
-      alive = false;
-    };
+    const id = window.setTimeout(() => setEnabled(readVoicePrefs().enabled), 0);
+    return () => window.clearTimeout(id);
   }, []);
-  const update = (next: VoicePrefs) => {
-    setPrefs(next);
-    saveVoicePrefs(next);
+  const update = (next: boolean) => {
+    setEnabled(next);
+    saveVoicePrefs({ ...readVoicePrefs(), enabled: next });
   };
-  const voice = voices.find((item) => item.name === prefs.voiceName) ?? voices[0] ?? null;
-  return { voices, voice, prefs, update, supported: supported && voices.length > 0 };
+  return [enabled, update] as const;
 }
 
 export function MeditationView({ id }: { id: string }) {
@@ -102,17 +83,22 @@ export function MeditationView({ id }: { id: string }) {
 function Details({ meditation, onBegin }: { meditation: Meditation; onBegin: (setup: Setup) => void }) {
   const [minutes, setMinutes] = useState(meditation.lengths[Math.min(1, meditation.lengths.length - 1)]!);
   const [soundscape, setSoundscape] = useState<SoundscapeId | null>(meditation.category === 'sleep' ? 'rain' : 'pad');
-  const { voices, voice, prefs, update, supported } = useVoices();
+  const [voiceOn, setVoiceOn] = useVoiceGuide();
   const [previewing, setPreviewing] = useState(false);
-  const voiceOn = supported && prefs.enabled;
+  const narrator = useRef<Narrator | null>(null);
+  const firstLine = meditation.steps.find((step) => step.kind === 'say')?.text ?? '';
 
   const preview = async () => {
+    narrator.current ??= new Narrator();
+    if (previewing) {
+      narrator.current.stop();
+      return;
+    }
     setPreviewing(true);
-    stopSpeaking();
-    await speak('Take a deep breath in. And let it go.', voice);
+    await narrator.current.play(firstLine);
     setPreviewing(false);
   };
-  useEffect(() => stopSpeaking, []);
+  useEffect(() => () => narrator.current?.dispose(), []);
 
   return (
     <div className={styles.details}>
@@ -172,47 +158,23 @@ function Details({ meditation, onBegin }: { meditation: Meditation; onBegin: (se
         <div className={styles.voiceRow}>
           <div className={styles.voiceLabel}>
             <strong>Voice guide</strong>
-            <span className="hint">
-              {supported
-                ? 'Spoken instructions, read by a voice on your device.'
-                : 'Your browser has no speech voices, so instructions appear as captions.'}
-            </span>
+            <span className="hint">A calm voice talks you through. Turn it off to follow the captions only.</span>
           </div>
-          <Switch
-            label="Voice guide"
-            checked={voiceOn}
-            onChange={(enabled) => supported && update({ ...prefs, enabled })}
-          />
-        </div>
-
-        {voiceOn && voices.length > 1 && (
-          <div className={styles.voicePick}>
-            <label className="field">
-              <span>Voice</span>
-              <select
-                className="select"
-                value={voice?.name ?? ''}
-                onChange={(event) => update({ ...prefs, voiceName: event.target.value })}
-              >
-                {voices.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name.replace(/^Microsoft /, '').replace(/ - English.*$/, '')} ({item.lang})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="btn" onClick={() => void preview()} disabled={previewing}>
-              <Volume2 aria-hidden="true" /> {previewing ? 'Playing…' : 'Preview'}
+          {voiceOn && (
+            <button type="button" className="btn btn-sm" onClick={() => void preview()}>
+              {previewing ? <Pause aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+              {previewing ? 'Stop' : 'Hear it'}
             </button>
-          </div>
-        )}
+          )}
+          <Switch label="Voice guide" checked={voiceOn} onChange={setVoiceOn} />
+        </div>
 
         <button
           type="button"
           className={`btn btn-primary btn-lg ${styles.begin}`}
           onClick={() => {
-            stopSpeaking();
-            onBegin({ minutes, soundscape, voice, voiceOn });
+            narrator.current?.stop();
+            onBegin({ minutes, soundscape, voiceOn });
           }}
         >
           <Play aria-hidden="true" /> Begin · {minutes} min
@@ -224,10 +186,14 @@ function Details({ meditation, onBegin }: { meditation: Meditation; onBegin: (se
 
 /**
  * Plays a meditation on a clock. Silences come from the timeline; a spoken line may run longer than its slot, in which
- * case the clock waits for the voice so lines never overlap. Pausing stops the clock and the voice; resuming repeats
- * the interrupted line.
+ * case the clock waits for the voice so lines never overlap. Pausing stops the clock and the voice.
  */
-function useMeditationClock(timeline: Timeline, setup: Setup, ambient: React.RefObject<AmbientPlayer | null>) {
+function useMeditationClock(
+  timeline: Timeline,
+  setup: Setup,
+  ambient: React.RefObject<AmbientPlayer | null>,
+  narrator: Narrator,
+) {
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [voiceOn, setVoiceOn] = useState(setup.voiceOn);
@@ -236,7 +202,6 @@ function useMeditationClock(timeline: Timeline, setup: Setup, ambient: React.Ref
     last: 0,
     step: -1,
     speaking: 0,
-    interrupted: false,
     paused: false,
     voiceOn: setup.voiceOn,
   });
@@ -247,13 +212,13 @@ function useMeditationClock(timeline: Timeline, setup: Setup, ambient: React.Ref
       if (!s.voiceOn) return;
       const token = ++s.speaking;
       ambient.current?.setVolume(DUCKED_VOLUME);
-      void speak(text, setup.voice).then(() => {
+      void narrator.play(text).then(() => {
         if (s.speaking !== token) return;
         s.speaking = 0;
         if (!s.paused) ambient.current?.setVolume(AMBIENT_VOLUME);
       });
     },
-    [ambient, setup.voice],
+    [ambient, narrator],
   );
 
   useEffect(() => {
@@ -285,50 +250,52 @@ function useMeditationClock(timeline: Timeline, setup: Setup, ambient: React.Ref
     return () => {
       window.clearInterval(id);
       s.speaking = 0;
-      stopSpeaking();
+      narrator.stop();
     };
-  }, [timeline, sayLine]);
+  }, [timeline, sayLine, narrator]);
 
   const togglePause = useCallback(() => {
     const s = state.current;
     s.paused = !s.paused;
     s.last = performance.now();
+    // The voice pauses mid-sentence and carries on from the same word.
     if (s.paused) {
-      s.interrupted = s.speaking !== 0;
-      s.speaking = 0;
-      stopSpeaking();
+      narrator.pause();
       ambient.current?.setVolume(0);
     } else {
-      ambient.current?.setVolume(AMBIENT_VOLUME);
-      const step = timeline.steps[s.step];
-      if (s.interrupted && step?.kind === 'say' && step.text) sayLine(step.text);
-      s.interrupted = false;
+      narrator.resume();
+      ambient.current?.setVolume(s.speaking ? DUCKED_VOLUME : AMBIENT_VOLUME);
     }
     setPaused(s.paused);
-  }, [ambient, sayLine, timeline]);
+  }, [ambient, narrator]);
 
   const toggleVoice = useCallback(() => {
     const s = state.current;
     s.voiceOn = !s.voiceOn;
     if (!s.voiceOn) {
       s.speaking = 0;
-      stopSpeaking();
+      narrator.stop();
       ambient.current?.setVolume(AMBIENT_VOLUME);
     }
     setVoiceOn(s.voiceOn);
-  }, [ambient]);
+  }, [ambient, narrator]);
 
   return { elapsed, paused, voiceOn, togglePause, toggleVoice, done: elapsed >= timeline.total };
 }
 
 function Player({ meditation, setup, onExit }: { meditation: Meditation; setup: Setup; onExit: () => void }) {
   const router = useRouter();
-  const timeline = useMemo(() => buildTimeline(meditation, setup.minutes), [meditation, setup.minutes]);
+  const timeline = useMemo(() => buildTimeline(meditation, setup.minutes, clipSeconds), [meditation, setup.minutes]);
   const ambient = useRef<AmbientPlayer | null>(null);
+  const [narrator] = useState(() => new Narrator());
+  useEffect(() => {
+    narrator.preload(timeline.steps.flatMap((step) => (step.text ? [step.text] : [])));
+    return () => narrator.stop();
+  }, [narrator, timeline]);
   const [soundOn, setSoundOn] = useState(true);
   const [startedAt] = useState(() => Date.now());
   const logged = useRef(false);
-  const clock = useMeditationClock(timeline, setup, ambient);
+  const clock = useMeditationClock(timeline, setup, ambient, narrator);
   const caption = captionAt(timeline, clock.elapsed);
   const colors = PALETTES[meditation.palette];
 

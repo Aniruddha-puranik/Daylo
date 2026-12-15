@@ -12,7 +12,7 @@ weekly review. Everything is stored on your device. No account, works offline, i
   uses AI for smarter plans when the server has an OpenRouter key.
 - **Focus.** Pomodoro-style timer that keeps running while you move around the app, with automatic breaks.
 - **Meditate.** Twelve guided sessions (beginners, stress, focus, sleep, kindness, morning) from 3 to 30 minutes,
-  read aloud by a voice on your device, with captions, background sound and an unguided timer.
+  with recorded narration, captions, background sound and an unguided timer.
 - **Breathe.** Three guided patterns with synthesized ambient sound (no audio files).
 - **Habits.** Planned weekdays, streaks that skip rest days, a check-off strip on Today.
 - **Weekly review.** Tasks done, focus time, habit consistency, and overdue work to carry over.
@@ -62,6 +62,19 @@ Friday across time zones and daylight saving.
 **AI planning.** `/api/plan` only accepts same-origin requests, validates input and output with Zod, drops task ids
 the model invented, and is rate limited per client (shared across instances when Upstash Redis is configured). If
 the AI is unavailable, the app falls back to the on-device planner.
+
+## Meditation narration
+
+The narration in `public/voice` is generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open-source
+neural voice (Apache-2.0) that runs locally. After editing a script line in `src/lib/meditation.ts`, render the
+changed lines (needs ffmpeg; a test fails until every line has audio):
+
+```bash
+cd scripts/voice
+npm install
+npm run generate                              # only new or changed lines are rendered
+npm run generate -- --voice bf_emma           # switch voice (re-renders everything)
+```
 
 ## Deploying
 

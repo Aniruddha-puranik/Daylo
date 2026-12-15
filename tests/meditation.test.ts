@@ -1,4 +1,5 @@
 import { AmbientPlayer } from '@/lib/ambient';
+import { clipSeconds } from '@/lib/narrator';
 import { buildTimeline, captionAt, MEDITATIONS, pickForNow, speechSeconds, stepIndexAt } from '@/lib/meditation';
 import { rankVoices } from '@/lib/voice';
 
@@ -7,7 +8,7 @@ describe('meditation timeline', () => {
     '%s fits %i minutes',
     (id, minutes) => {
       const meditation = MEDITATIONS.find((m) => m.id === id)!;
-      const { total, steps } = buildTimeline(meditation, minutes);
+      const { total, steps } = buildTimeline(meditation, minutes, clipSeconds);
       // Within 15% of the chosen length, and never shorter than the script needs.
       expect(Math.abs(total - minutes * 60) / (minutes * 60)).toBeLessThan(0.15);
       for (let i = 1; i < steps.length; i += 1) {
@@ -44,6 +45,24 @@ describe('meditation timeline', () => {
     expect(pickForNow(7, 0).id).toBe('morning-light');
     expect(pickForNow(23, 3).id).toBe('drift-off');
     expect(pickForNow(18, 1).category).not.toBe('morning');
+  });
+});
+
+describe('recorded narration', () => {
+  it('has a voice clip for every line of every script', () => {
+    // If this fails, a script line changed: run `npm run generate` in scripts/voice.
+    const missing = MEDITATIONS.flatMap((m) =>
+      m.steps.flatMap((s) => (s.kind === 'say' && clipSeconds(s.text) === undefined ? [`${m.id}: ${s.text}`] : [])),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('times sessions with the real clip lengths', () => {
+    const meditation = MEDITATIONS.find((m) => m.id === 'body-scan')!;
+    const timeline = buildTimeline(meditation, 10, clipSeconds);
+    const firstLine = timeline.steps.find((s) => s.kind === 'say')!;
+    expect(firstLine.duration).toBeCloseTo(clipSeconds(firstLine.text!)! + 0.8, 5);
+    expect(Math.abs(timeline.total - 600) / 600).toBeLessThan(0.15);
   });
 });
 

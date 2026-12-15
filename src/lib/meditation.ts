@@ -521,12 +521,26 @@ export const BELL_SECONDS = 5;
 export type TimedStep = { kind: 'say' | 'silence' | 'bell'; text?: string; start: number; duration: number };
 export type Timeline = { steps: TimedStep[]; total: number };
 
-/** Lays the script out on a clock so the whole session lasts about `minutes`. */
-export function buildTimeline(meditation: Meditation, minutes: number): Timeline {
+/** A breath after each recorded line before the next thing happens. */
+export const AFTER_CLIP_SECONDS = 0.8;
+
+/**
+ * Lays the script out on a clock so the whole session lasts about `minutes`. `clipSeconds` gives a line's recorded
+ * length when there is narration audio for it; otherwise its length is estimated from the word count.
+ */
+export function buildTimeline(
+  meditation: Meditation,
+  minutes: number,
+  clipSeconds: (text: string) => number | undefined = () => undefined,
+): Timeline {
+  const lineSeconds = (text: string) => {
+    const recorded = clipSeconds(text);
+    return recorded === undefined ? speechSeconds(text) : recorded + AFTER_CLIP_SECONDS;
+  };
   let fixed = 0;
   let weights = 0;
   for (const step of meditation.steps) {
-    if (step.kind === 'say') fixed += speechSeconds(step.text);
+    if (step.kind === 'say') fixed += lineSeconds(step.text);
     else if (step.kind === 'pause') fixed += step.seconds;
     else if (step.kind === 'bell') fixed += BELL_SECONDS;
     else weights += step.weight;
@@ -539,7 +553,7 @@ export function buildTimeline(meditation: Meditation, minutes: number): Timeline
   for (const step of meditation.steps) {
     const duration =
       step.kind === 'say'
-        ? speechSeconds(step.text)
+        ? lineSeconds(step.text)
         : step.kind === 'pause'
           ? step.seconds
           : step.kind === 'bell'

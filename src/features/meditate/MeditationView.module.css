@@ -77,17 +77,6 @@
   gap: 2px;
 }
 
-.voicePick {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.voicePick :global(.field) {
-  flex: 1;
-  min-width: 0;
-}
-
 .begin {
   justify-self: start;
 }
@@ -369,10 +358,5 @@
 @media (max-width: 560px) {
   .heroArt {
     height: 220px;
-  }
-
-  .voicePick {
-    flex-direction: column;
-    align-items: stretch;
   }
 }

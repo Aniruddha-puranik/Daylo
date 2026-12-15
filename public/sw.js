@@ -1,11 +1,11 @@
 /*
  * Daylo service worker: makes the app open offline and delivers reminder notifications.
  * - Pages and app data requests: network first, falling back to the last copy seen.
- * - Hashed build assets (/_next/static): cache first; their names change with every build.
+ * - Hashed build assets (/_next/static) and narration clips (/voice, named by a hash of their text): cache first.
  * - /api is never cached.
  */
-const VERSION = 'daylo-v2-1';
-const SHELL = ['/', '/upcoming', '/inbox', '/focus', '/breathe', '/habits', '/review', '/settings'];
+const VERSION = 'daylo-v2-2';
+const SHELL = ['/', '/upcoming', '/inbox', '/focus', '/meditate', '/breathe', '/habits', '/review', '/settings'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -53,7 +53,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icon') || url.pathname === '/apple-icon') {
+  if (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/voice/') ||
+    url.pathname.startsWith('/icon') ||
+    url.pathname === '/apple-icon'
+  ) {
     event.respondWith(cacheFirst(request));
   } else if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, '/'));

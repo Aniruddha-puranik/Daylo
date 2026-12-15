@@ -4,3 +4,5 @@ package-lock.json
 coverage
 .claude
 public/icons
+scripts/voice/package-lock.json
+src/lib/voice-manifest.json

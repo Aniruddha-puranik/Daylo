@@ -1,0 +1,12 @@
+{
+  "name": "daylo-voice-tools",
+  "private": true,
+  "type": "module",
+  "description": "Generates the meditation narration with Kokoro (runs locally). Not part of the app bundle.",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "kokoro-js": "1.2.1"
+  }
+}
