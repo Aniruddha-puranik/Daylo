@@ -1,0 +1,132 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--radius);
+  transition:
+    background var(--fast) var(--ease),
+    opacity var(--slow) var(--ease),
+    transform var(--slow) var(--ease);
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.check {
+  --c: var(--ink-4);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 13px 0 0 8px;
+  flex: none;
+  border: 1.75px solid var(--c);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  color: transparent;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.check svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.check:hover {
+  color: var(--c);
+}
+
+.check[aria-pressed='true'] {
+  background: var(--c);
+  color: var(--surface);
+  transform: scale(1.08);
+}
+
+.p1 {
+  --c: var(--p1);
+}
+
+.p2 {
+  --c: var(--p2);
+}
+
+.p3 {
+  --c: var(--p3);
+}
+
+.p4 {
+  --c: var(--ink-4);
+}
+
+.body {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.row:last-child .body {
+  border-bottom-color: transparent;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.withIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.done .title {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-4);
+}
+
+.leaving {
+  opacity: 0.4;
+}
+
+@media (max-width: 560px) {
+  .repeatLabel {
+    display: none;
+  }
+}

@@ -1,0 +1,37 @@
+.stack {
+  display: grid;
+  gap: 28px;
+}
+
+.emptyDay {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.emptyDay h2 {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.emptyDay h2 :global(.muted) {
+  font-weight: 500;
+}
+
+.done {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.done > section {
+  width: 100%;
+}
+
+.projectEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

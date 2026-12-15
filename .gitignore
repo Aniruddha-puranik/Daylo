@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+coverage/
+
+# environment (keep the example)
+.env*
+!.env.example
+
+# deployment
+.vercel/
+
+# logs
+npm-debug.log*
+*.log
+
+# editor, OS and local tooling
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/

@@ -1,0 +1,41 @@
+.section + .section {
+  margin-top: 28px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 8px 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2px;
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.title :global(.muted) {
+  font-weight: 500;
+}
+
+.list {
+  display: grid;
+}
+
+.skeleton {
+  display: grid;
+  gap: 22px;
+  padding: 16px 12px;
+}
+
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}

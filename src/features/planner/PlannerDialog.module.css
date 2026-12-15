@@ -1,0 +1,117 @@
+.planner {
+  display: grid;
+  gap: 18px;
+}
+
+.summary {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.source {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.blocks {
+  display: grid;
+  gap: 8px;
+}
+
+.block {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease);
+}
+
+.block[aria-pressed='false'] {
+  opacity: 0.5;
+}
+
+.block[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+
+.time {
+  width: 64px;
+  flex: none;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.blockBody {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.75px solid var(--line-strong);
+}
+
+.block[aria-pressed='true'] .tick {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.tick svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.toggle input {
+  margin-top: 3px;
+  accent-color: var(--brand);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.late {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

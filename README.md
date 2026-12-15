@@ -1,0 +1,74 @@
+# Daylo
+
+A calm, local-first daily planner: tasks with real dates and repeats, a focus timer, guided breathing, habits and a
+weekly review. Everything is stored on your device. No account, works offline, installable as an app.
+
+## Features
+
+- **Today, Upcoming, Inbox, Projects.** Due dates, times, repeats, priorities and time estimates.
+- **Quick add in plain language.** `Call Sam tomorrow 4pm #work !1 ~20m` or `Standup every weekday 9:30am`.
+  Press <kbd>N</kbd> anywhere to add, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> to search and jump.
+- **Plan my day.** Lays today's tasks out as time blocks you approve before anything changes. Works on the device;
+  uses AI for smarter plans when the server has an OpenRouter key.
+- **Focus.** Pomodoro-style timer that keeps running while you move around the app, with automatic breaks.
+- **Breathe.** Three guided patterns with synthesized ambient sound (no audio files).
+- **Habits.** Planned weekdays, streaks that skip rest days, a check-off strip on Today.
+- **Weekly review.** Tasks done, focus time, habit consistency, and overdue work to carry over.
+- **Reminders** for timed tasks while Daylo is open, **export / import**, light and dark themes.
+- **Daylo 1 users** have their tasks, habits and focus history brought over automatically on first launch.
+
+## Getting started
+
+Requires Node.js 22.13 or newer.
+
+```bash
+npm install
+cp .env.example .env.local   # optional: add OPENROUTER_API_KEY for AI planning
+npm run dev                  # http://localhost:3000
+```
+
+| Script           | What it does                               |
+| ---------------- | ------------------------------------------ |
+| `npm run dev`    | Development server                         |
+| `npm run build`  | Production build                           |
+| `npm run check`  | Typecheck, lint, format check and tests    |
+| `npm test`       | Tests only (`npm run test:watch` to watch) |
+| `npm run format` | Format everything with Prettier            |
+
+## How it is built
+
+Next.js 16 (App Router), React 19, TypeScript (strict), Dexie (IndexedDB), Zod, CSS Modules, Vitest.
+
+```
+src/
+  app/            routes: one URL per screen, plus the /api/plan route, icons and manifest
+  components/     shell (sidebar, tab bar, command menu), tasks, focus timer, UI primitives
+  features/       one folder per screen
+  lib/            pure logic: dates, repeats, quick-add parser, selectors, planner, timer
+  lib/db/         schema (Zod), database (Dexie), repositories, backup and migration
+tests/            unit, data-layer and API route tests
+public/sw.js      service worker: offline support and notifications
+```
+
+**Data.** Records are validated with Zod on every write and carry `id`, `createdAt`, `updatedAt` and a `deletedAt`
+tombstone, so deletes can be undone and a sync engine can be added later without a schema change. Schema changes go
+in a new `version()` block in `src/lib/db/database.ts`; existing versions are never edited.
+
+**Dates** are calendar strings (`YYYY-MM-DD`, `HH:mm`) rather than timestamps, so a task due on Friday stays on
+Friday across time zones and daylight saving.
+
+**AI planning.** `/api/plan` only accepts same-origin requests, validates input and output with Zod, drops task ids
+the model invented, and is rate limited per client (shared across instances when Upstash Redis is configured). If
+the AI is unavailable, the app falls back to the on-device planner.
+
+## Deploying
+
+Any Node host works; Vercel needs no configuration. Set `OPENROUTER_API_KEY` (and optionally
+`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` and `NEXT_PUBLIC_SITE_URL`) in the host's environment
+settings, never in a committed file.
+
+## Roadmap
+
+- Optional accounts and sync across devices (the data model is ready for it)
+- Push reminders when the app is closed (needs sync's server side)
+- Goals linked to tasks, and a calendar view

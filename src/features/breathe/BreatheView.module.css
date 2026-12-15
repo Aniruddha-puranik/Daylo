@@ -1,0 +1,153 @@
+.setup {
+  display: grid;
+  gap: 28px;
+}
+
+.patterns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pattern {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 20px;
+  text-align: left;
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.pattern:hover {
+  border-color: var(--line-strong);
+}
+
+.pattern[aria-checked='true'] {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.rhythm {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.patternName {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+}
+
+.sounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sound {
+  height: 34px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.sound[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.begin {
+  justify-self: start;
+  min-width: 160px;
+}
+
+.session {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+  min-height: calc(100dvh - 160px);
+}
+
+.sessionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sessionActions {
+  display: flex;
+  gap: 4px;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 380px;
+}
+
+.orb {
+  position: absolute;
+  width: min(340px, 78vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sage) 40%, transparent), transparent 62%),
+    radial-gradient(circle, color-mix(in srgb, var(--sage) 22%, transparent) 0 58%, transparent 70%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sage) 30%, transparent),
+    0 0 80px color-mix(in srgb, var(--sage) 24%, transparent);
+  transform: scale(0.55);
+  transition: transform var(--phase) cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+.orb[data-expanded='true'] {
+  transform: scale(1);
+}
+
+.cue {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.cueText {
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+}
+
+.count {
+  font-size: var(--text-lg);
+  color: var(--ink-3);
+}
+
+.progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+  transition: width 200ms linear;
+}
+
+@media (max-width: 720px) {
+  .patterns {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,75 @@
+'use client';
+
+import { useEffect, useMemo } from 'react';
+import { TimerProvider } from '@/components/focus/TimerProvider';
+import { TaskDetailProvider } from '@/components/tasks/TaskDetailProvider';
+import { ToastProvider, useToast } from '@/components/ui/Toast';
+import { importFromV1, purgeDeleted } from '@/lib/db/backup';
+import { useProjects, useSettings, useTasks, useToday } from '@/lib/db/hooks';
+import { countOpen } from '@/lib/select';
+import '@/lib/install';
+import { applyTheme, readTheme } from '@/lib/theme';
+import { PaletteProvider } from './CommandPalette';
+import { MobileNav } from './MobileNav';
+import { Sidebar } from './Sidebar';
+import { useReminders } from './useReminders';
+import styles from './AppShell.module.css';
+
+function Frame({ children }: { children: React.ReactNode }) {
+  const tasks = useTasks();
+  const projects = useProjects();
+  const settings = useSettings();
+  const today = useToday();
+  const toast = useToast();
+  const counts = useMemo(() => countOpen(tasks ?? [], today), [tasks, today]);
+
+  useReminders(tasks, settings);
+
+  useEffect(() => {
+    void importFromV1().then(({ imported }) => {
+      if (imported > 0) toast.show(`Welcome back. ${imported} tasks were brought over from Daylo 1.`);
+    });
+    void purgeDeleted();
+
+    // Follow the system theme live when the user has not picked one.
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => readTheme() === 'system' && applyTheme('system');
+    media.addEventListener('change', onChange);
+
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+      void navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+    }
+    return () => media.removeEventListener('change', onChange);
+  }, [toast]);
+
+  return (
+    <div className={styles.shell}>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <div className={styles.sidebar}>
+        <Sidebar projects={projects} counts={counts} />
+      </div>
+      <main id="main" className={styles.main} tabIndex={-1}>
+        <div className={styles.content}>{children}</div>
+      </main>
+      <div className={styles.mobile}>
+        <MobileNav projects={projects} />
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <ToastProvider>
+      <TimerProvider>
+        <TaskDetailProvider>
+          <PaletteProvider>
+            <Frame>{children}</Frame>
+          </PaletteProvider>
+        </TaskDetailProvider>
+      </TimerProvider>
+    </ToastProvider>
+  );
+}

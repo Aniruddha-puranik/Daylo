@@ -1,0 +1,38 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.main {
+  min-width: 0;
+  outline: none;
+}
+
+.content {
+  width: min(100%, var(--content));
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+}
+
+.mobile {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile {
+    display: block;
+  }
+
+  .content {
+    padding: 28px 18px calc(var(--tabbar) + 104px + env(safe-area-inset-bottom));
+  }
+}
