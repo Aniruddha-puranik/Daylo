@@ -1,7 +1,7 @@
 'use client';
 
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Timer, Trash2 } from 'lucide-react';
+import { CalendarPlus, Timer, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
@@ -11,6 +11,7 @@ import { db } from '@/lib/db/database';
 import { useProjects, useSettings, useToday } from '@/lib/db/hooks';
 import type { Task } from '@/lib/db/schema';
 import { updateTask, type TaskPatch } from '@/lib/db/tasks';
+import { buildCalendar, calendarFileName, downloadCalendar } from '@/lib/ics';
 import { describeRepeat, REPEAT_PRESETS } from '@/lib/recurrence';
 import { TaskSteps } from './TaskSteps';
 import { useTaskActions } from './useTaskActions';
@@ -34,7 +35,7 @@ export function TaskDetail({ taskId, onClose }: { taskId: string | null; onClose
 function TaskForm({ task, onClose }: { task: Task; onClose: () => void }) {
   const projects = useProjects();
   const today = useToday();
-  const { weekStartsOn } = useSettings();
+  const { weekStartsOn, reminderLead } = useSettings();
   const router = useRouter();
   const { complete, reopen, remove } = useTaskActions();
   const [title, setTitle] = useState(task.title);
@@ -234,6 +235,15 @@ function TaskForm({ task, onClose }: { task: Task; onClose: () => void }) {
           disabled={done}
         >
           <Timer aria-hidden="true" /> Focus on this
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => downloadCalendar(buildCalendar([task], reminderLead), calendarFileName(task.title))}
+          disabled={done || !task.dueDate}
+          title={task.dueDate ? 'Your calendar app will remind you, even when Daylo is closed' : 'Give it a date first'}
+        >
+          <CalendarPlus aria-hidden="true" /> Add to calendar
         </button>
         <button
           type="button"

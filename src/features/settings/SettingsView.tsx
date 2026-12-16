@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Compass, Download, Smartphone, Trash2, Upload } from 'lucide-react';
+import { Bell, CalendarPlus, Compass, Download, Smartphone, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -8,9 +8,11 @@ import { Segmented } from '@/components/ui/Segmented';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { eraseEverything, exportBackup, importBackup } from '@/lib/db/backup';
-import { useSettings } from '@/lib/db/hooks';
+import { db } from '@/lib/db/database';
+import { useSettings, useToday } from '@/lib/db/hooks';
 import type { Settings } from '@/lib/db/schema';
 import { updateSettings } from '@/lib/db/wellbeing';
+import { buildCalendar, downloadCalendar } from '@/lib/ics';
 import { useInstallPrompt } from '@/lib/install';
 import { notificationPermission, requestNotifications } from '@/lib/notify';
 import { applyTheme, readTheme, type ThemeChoice } from '@/lib/theme';
@@ -59,6 +61,7 @@ function NumberSelect({
 export function SettingsView() {
   const settings = useSettings();
   const toast = useToast();
+  const today = useToday();
   const install = useInstallPrompt();
   const theme = useSyncExternalStore<ThemeChoice>(subscribeTheme, readTheme, () => 'system');
   const [name, setName] = useState(settings.name);
@@ -75,6 +78,16 @@ export function SettingsView() {
   }
 
   const save = (patch: Partial<Omit<Settings, 'id' | 'updatedAt'>>) => void updateSettings(patch);
+
+  async function exportCalendar() {
+    const all = await db.tasks.toArray();
+    const upcoming = all.filter((task) => task.repeat !== null || (task.dueDate !== null && task.dueDate >= today));
+    if (!upcoming.some((task) => task.deletedAt === null && task.completedAt === null && task.dueDate)) {
+      toast.show('No dated tasks to export yet');
+      return;
+    }
+    downloadCalendar(buildCalendar(upcoming, settings.reminderLead), 'daylo.ics');
+  }
 
   async function toggleReminders(on: boolean) {
     if (on && !(await requestNotifications())) {
@@ -199,7 +212,7 @@ export function SettingsView() {
                 ? 'Notifications are blocked. Allow them for this site in your browser settings.'
                 : permission === 'unsupported'
                   ? 'This browser does not support notifications.'
-                  : 'Works while Daylo is open in a tab or installed as an app.'
+                  : 'Works while Daylo is open, in a tab or as an installed app.'
             }
           >
             <Switch
@@ -219,6 +232,16 @@ export function SettingsView() {
               />
             </Row>
           )}
+          <Row
+            title="Reminders when Daylo is closed"
+            hint={`Browsers cannot wake a closed web app, but your calendar can. Export your dated tasks with alerts ${
+              settings.reminderLead ? `${settings.reminderLead} min before` : 'at their time'
+            }; all-day ones alert at 9 AM. Export again after big changes.`}
+          >
+            <button type="button" className="btn btn-sm" onClick={exportCalendar}>
+              <CalendarPlus aria-hidden="true" /> Export to calendar
+            </button>
+          </Row>
           {permission === 'default' && !settings.reminders && (
             <Row title="Allow notifications" hint="Your browser will ask once.">
               <button type="button" className="btn btn-sm" onClick={() => void toggleReminders(true)}>
