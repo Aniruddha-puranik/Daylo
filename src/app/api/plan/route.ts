@@ -3,12 +3,22 @@ import { planRequestSchema, planSchema, sanitizePlan, type PlanRequest } from '@
 import { crossSite, userKey } from '@/lib/server/openrouter';
 import { clientId, rateLimit } from '@/lib/server/rate-limit';
 
-/** Free OpenRouter models, tried in order until one returns a valid plan. */
+/**
+ * Free OpenRouter models, tried in order until one returns a valid plan. The list changes often, so the last entry is
+ * OpenRouter's own router, which picks any free model that is up. Check https://openrouter.ai/models?q=free when
+ * plans start falling back to the device.
+ */
 const MODELS = [
-  'minimax/minimax-m3.1-flash:free',
   'google/gemma-4-31b-it:free',
-  'nvidia/nemotron-3.5-lightning:free',
+  'z-ai/glm-5.3:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'openrouter/free',
 ] as const;
+
+/** Stop trying more models after this, so the request finishes well inside the hosting time limit. */
+const BUDGET_MS = 50_000;
+
+export const maxDuration = 60;
 
 const MAX_BODY = 32 * 1024;
 const LIMIT = 8;
@@ -82,7 +92,11 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return error(400, 'bad_request', 'The plan request is not valid.');
   const plan = parsed.data;
 
+  // Why each model failed, without secrets, so a dead model list shows up in logs and in the response.
+  const attempts: string[] = [];
+  const started = Date.now();
   for (const model of MODELS) {
+    if (Date.now() - started > BUDGET_MS) break;
     try {
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -95,30 +109,46 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           model,
           temperature: 0.3,
-          max_tokens: 1200,
-          response_format: { type: 'json_object' },
+          // Room for models that think before answering. Strict JSON mode is left off: many free models reject it,
+          // and the reply is parsed and validated below anyway.
+          max_tokens: 4000,
           messages: [
             { role: 'system', content: 'You are a calm, practical day planner. You reply with JSON only.' },
             { role: 'user', content: prompt(plan) },
           ],
         }),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(25_000),
         cache: 'no-store',
       });
       // A revoked or out-of-credit personal key will fail the same way on every model.
       if (own && (response.status === 401 || response.status === 402 || response.status === 403)) {
         return error(response.status, 'own_key_rejected', 'OpenRouter rejected your key.');
       }
-      if (!response.ok) continue;
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+        attempts.push(`${model}: HTTP ${response.status} ${(body?.error?.message ?? '').slice(0, 140)}`.trim());
+        continue;
+      }
       const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
       const content = data.choices?.[0]?.message?.content;
-      if (!content) continue;
+      if (!content) {
+        attempts.push(`${model}: empty reply`);
+        continue;
+      }
       const result = planSchema.safeParse(extractJson(content));
-      if (!result.success) continue;
+      if (!result.success) {
+        attempts.push(`${model}: reply was not a valid plan`);
+        continue;
+      }
       return NextResponse.json(sanitizePlan(result.data, plan), { headers: { 'Cache-Control': 'no-store' } });
-    } catch {
+    } catch (cause) {
       // Timeout, network error or unparsable reply: try the next model.
+      attempts.push(`${model}: ${cause instanceof Error ? cause.name : 'error'}`);
     }
   }
-  return error(502, 'unavailable', 'The AI models are busy right now.');
+  console.warn('[plan] every model failed:', attempts.join(' | '));
+  return NextResponse.json(
+    { error: 'unavailable', message: 'The AI models are busy right now.', attempts },
+    { status: 502, headers: { 'Cache-Control': 'no-store' } },
+  );
 }
