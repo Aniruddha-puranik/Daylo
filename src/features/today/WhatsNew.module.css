@@ -1,0 +1,80 @@
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  background: color-mix(in srgb, var(--brand) 8%, var(--glass-strong));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.badge svg {
+  width: 16px;
+  height: 16px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.item svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  color: var(--brand);
+}
+
+.item strong {
+  color: var(--ink);
+}
+
+a.item {
+  transition: background var(--fast) var(--ease);
+}
+
+a.item:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

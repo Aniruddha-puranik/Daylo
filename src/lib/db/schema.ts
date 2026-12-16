@@ -130,6 +130,8 @@ export const settingsSchema = z.object({
   onboarded: z.boolean().default(false),
   /** Has seen the guided tour of the app (shown once after the welcome card; can be replayed from Settings). */
   toured: z.boolean().default(false),
+  /** The newest "What's new" note this person has seen or skipped (see features/today/WhatsNew). */
+  seenUpdate: z.number().int().min(0).default(0),
   updatedAt: timestamp.default(0),
 });
 

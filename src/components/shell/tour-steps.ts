@@ -37,17 +37,17 @@ export const LAPTOP_TOUR: TourStep[] = [
   },
   {
     title: 'Look after yourself',
-    body: 'Focus is a timer that keeps running while you move around. Meditate has guided sessions with a calm voice, Breathe has short exercises and Habits keeps your streaks.',
+    body: 'Focus is a timer that keeps running while you move around. Meditate has guided sessions with a calm voice, Breathe has short exercises and Habits keeps your streaks, including counted ones like 8 glasses of water.',
     targets: ['wellbeing'],
   },
   {
     title: 'Look back and set up',
-    body: 'Review sums up your week. Settings holds the theme, reminders, backups and the optional AI key.',
+    body: 'Review sums up your week, including how it felt. Settings holds the theme, reminders (with a calendar export so they ring even when Daylo is closed), backups and the optional AI key.',
     targets: ['review'],
   },
   {
     title: 'You are all set',
-    body: 'Everything stays on this device. Tip: install Daylo from your browser’s address bar to open it like an app, even offline.',
+    body: 'Everything stays on this device. Each day, the short check-in on Today tracks your mood and energy. Tip: install Daylo from your browser’s address bar to open it like an app, even offline.',
     targets: [],
   },
 ];
@@ -65,7 +65,7 @@ export const PHONE_TOUR: TourStep[] = [
   },
   {
     title: 'Today and Upcoming',
-    body: 'Today is your day, with Plan my day to lay it out as time blocks. Upcoming shows the week ahead.',
+    body: 'Today is your day, with Plan my day to lay it out as time blocks and a short daily check-in. Upcoming shows the week ahead.',
     targets: ['tab-/', 'tab-/upcoming'],
   },
   {
@@ -75,7 +75,7 @@ export const PHONE_TOUR: TourStep[] = [
   },
   {
     title: 'Everything else',
-    body: 'Inbox, Breathe, Habits, your weekly Review, Settings and your projects are under More.',
+    body: 'Calendar (press and hold a task to drag it onto a time), Inbox, Breathe, Habits, your weekly Review, Settings and your projects are under More.',
     targets: ['more'],
   },
   {

@@ -17,6 +17,7 @@ import { Glance } from './Glance';
 import { thoughtFor } from './thoughts';
 import { CheckIn } from './CheckIn';
 import { TodayRail } from './TodayRail';
+import { LATEST_UPDATE, WhatsNew } from './WhatsNew';
 import { TodayHero } from './TodayHero';
 import { Welcome } from './Welcome';
 import styles from './TodayView.module.css';
@@ -57,6 +58,7 @@ export function TodayView() {
         {!settings.onboarded && tasks !== undefined && <Welcome />}
 
         <div className={styles.stack}>
+          {settings.onboarded && settings.toured && settings.seenUpdate < LATEST_UPDATE && <WhatsNew />}
           {tasks !== undefined && (
             <Glance today={today} due={view.due} overdue={view.overdue.length} done={view.done} />
           )}

@@ -96,6 +96,15 @@ describe('projects', () => {
   });
 });
 
+describe('what is new', () => {
+  it('treats settings saved before the note existed as not seen yet', async () => {
+    await db.settings.put({ id: 'settings', onboarded: true, toured: true } as never);
+    expect((await readSettings()).seenUpdate).toBe(0);
+    await updateSettings({ seenUpdate: 1 });
+    expect((await readSettings()).seenUpdate).toBe(1);
+  });
+});
+
 describe('check-ins', () => {
   it('keeps one check-in per day and fills it in part by part', async () => {
     await saveCheckin('2026-12-16', { mood: 4 });

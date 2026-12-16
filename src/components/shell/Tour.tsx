@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { createPortal } from 'react-dom';
 import { updateSettings } from '@/lib/db/wellbeing';
 import { LAPTOP_TOUR, PHONE_QUERY, PHONE_TOUR } from './tour-steps';
+import { LATEST_UPDATE } from '@/features/today/WhatsNew';
 import styles from './Tour.module.css';
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -98,7 +99,8 @@ export function Tour() {
     nextRef.current?.focus({ preventScroll: true });
   }, [at]);
 
-  const finish = useCallback(() => void updateSettings({ toured: true }), []);
+  // The tour already covers what is new, so the "What's new" note is marked as seen too.
+  const finish = useCallback(() => void updateSettings({ toured: true, seenUpdate: LATEST_UPDATE }), []);
   const next = useCallback(() => (last ? finish() : setIndex(at + 1)), [at, last, finish]);
   const back = useCallback(() => setIndex(Math.max(0, at - 1)), [at]);
 
