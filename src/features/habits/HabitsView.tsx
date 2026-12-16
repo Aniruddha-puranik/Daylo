@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Flame, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ColorPicker } from '@/components/projects/ProjectDialog';
 import { Dialog } from '@/components/ui/Dialog';
@@ -12,7 +12,7 @@ import { addDays, orderedWeekdays, partsOf, WEEKDAY_SHORT, weekDays, weekdayOf }
 import { useHabitLogs, useHabits, useSettings, useToday } from '@/lib/db/hooks';
 import type { Habit, ProjectColor } from '@/lib/db/schema';
 import { createHabit, deleteHabit, restoreHabit, toggleHabit, updateHabit } from '@/lib/db/wellbeing';
-import { habitDays, habitRate, habitStreak, isPlanned } from '@/lib/select';
+import { habitCounts, habitDays, habitRate, habitStreak, isPlanned } from '@/lib/select';
 import styles from './HabitsView.module.css';
 
 export function HabitsView() {
@@ -21,7 +21,8 @@ export function HabitsView() {
   const { weekStartsOn } = useSettings();
   // A long look-back so streaks are exact; logs are tiny.
   const logs = useHabitLogs(addDays(today, -400));
-  const done = useMemo(() => habitDays(logs ?? []), [logs]);
+  const done = useMemo(() => habitDays(logs ?? [], habits ?? []), [logs, habits]);
+  const counts = useMemo(() => habitCounts(logs ?? []), [logs]);
   const week = weekDays(today, weekStartsOn);
   const last30 = Array.from({ length: 30 }, (_, index) => addDays(today, -index));
   const [editing, setEditing] = useState<Habit | 'new' | null>(null);
@@ -53,7 +54,7 @@ export function HabitsView() {
             </button>
           }
         >
-          Read ten pages, a short walk, water the plants. Pick the days it fits, and check it off from Today.
+          Read ten pages, a short walk, 8 glasses of water. Pick the days it fits, and check it off from Today.
         </EmptyState>
       )}
 
@@ -81,10 +82,18 @@ export function HabitsView() {
                 <button type="button" className={styles.name} onClick={() => setEditing(habit)}>
                   <span className="dot" style={{ '--dot': 'var(--habit)' } as React.CSSProperties} />
                   <span>{habit.name}</span>
+                  {(habit.target ?? 1) > 1 && (
+                    <span className={styles.goal}>
+                      {habit.target}
+                      {habit.unit ? ` ${habit.unit}` : '×'}
+                    </span>
+                  )}
                   <Pencil className={styles.editIcon} aria-hidden="true" />
                 </button>
                 {week.map((day) => {
                   const checked = days.has(day);
+                  const target = habit.target ?? 1;
+                  const count = counts.get(habit.id)?.get(day) ?? 0;
                   const planned = isPlanned(habit, day);
                   const future = day > today;
                   return (
@@ -95,10 +104,20 @@ export function HabitsView() {
                       data-planned={planned}
                       aria-pressed={checked}
                       disabled={future}
-                      aria-label={`${habit.name}, ${WEEKDAY_SHORT[weekdayOf(day)]} ${partsOf(day).day}${planned ? '' : ' (rest day)'}`}
-                      onClick={() => void toggleHabit(habit.id, day)}
+                      aria-label={`${habit.name}, ${WEEKDAY_SHORT[weekdayOf(day)]} ${partsOf(day).day}${target > 1 ? `, ${count} of ${target}` : ''}${planned ? '' : ' (rest day)'}`}
+                      onClick={() => void toggleHabit(habit.id, day, target)}
+                      style={
+                        target > 1 && !checked && count > 0
+                          ? ({ '--progress': count / target } as React.CSSProperties)
+                          : undefined
+                      }
+                      data-partial={(target > 1 && !checked && count > 0) || undefined}
                     >
-                      {checked ? <Check aria-hidden="true" /> : null}
+                      {checked ? (
+                        <Check aria-hidden="true" />
+                      ) : target > 1 && count > 0 ? (
+                        <span className={`tabular ${styles.cellCount}`}>{count}</span>
+                      ) : null}
                     </button>
                   );
                 })}
@@ -138,12 +157,15 @@ function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
   const [name, setName] = useState(habit?.name ?? '');
   const [days, setDays] = useState<number[]>(habit?.days ?? [0, 1, 2, 3, 4, 5, 6]);
   const [color, setColor] = useState<ProjectColor>(habit?.color ?? 'sage');
+  const [target, setTarget] = useState(habit?.target ?? 1);
+  const [unit, setUnit] = useState(habit?.unit ?? '');
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!name.trim() || days.length === 0) return;
-    if (habit) await updateHabit(habit.id, { name: name.trim(), days, color });
-    else await createHabit(name.trim(), days, color);
+    const goal = { target, unit: target > 1 ? unit.trim() : '' };
+    if (habit) await updateHabit(habit.id, { name: name.trim(), days, color, ...goal });
+    else await createHabit(name.trim(), days, color, goal);
     onClose();
   }
 
@@ -198,6 +220,49 @@ function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
             </button>
           ))}
         </div>
+      </div>
+      <div className="field">
+        <span>Daily goal</span>
+        <div className={styles.goalRow}>
+          <div className={styles.stepper}>
+            <button
+              type="button"
+              className="btn btn-icon btn-sm"
+              onClick={() => setTarget((value) => Math.max(1, value - 1))}
+              disabled={target <= 1}
+              aria-label="Fewer times a day"
+            >
+              <Minus aria-hidden="true" />
+            </button>
+            <span className={`tabular ${styles.stepValue}`} aria-live="polite">
+              {target === 1 ? 'Once' : `${target}×`}
+            </span>
+            <button
+              type="button"
+              className="btn btn-icon btn-sm"
+              onClick={() => setTarget((value) => Math.min(50, value + 1))}
+              disabled={target >= 50}
+              aria-label="More times a day"
+            >
+              <Plus aria-hidden="true" />
+            </button>
+          </div>
+          {target > 1 && (
+            <input
+              className="input"
+              value={unit}
+              maxLength={24}
+              onChange={(event) => setUnit(event.target.value)}
+              placeholder="glasses, pages, minutes…"
+              aria-label="What you are counting"
+            />
+          )}
+        </div>
+        <span className="hint">
+          {target === 1
+            ? 'A simple check-off. Raise it for things you count, like 8 glasses of water.'
+            : `Tap it ${target} times a day on Today; it is done when it reaches ${target}.`}
+        </span>
       </div>
       <div className="field">
         <span>Colour</span>

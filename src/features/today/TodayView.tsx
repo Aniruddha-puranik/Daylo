@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { TaskComposer } from '@/components/tasks/TaskComposer';
@@ -11,8 +11,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PlannerDialog } from '@/features/planner/PlannerDialog';
 import { formatDuration } from '@/lib/dates';
 import { useHabitLogs, useHabits, useSettings, useTasks, useToday } from '@/lib/db/hooks';
-import { toggleHabit } from '@/lib/db/wellbeing';
-import { habitDays, isPlanned, selectToday } from '@/lib/select';
+import { stepHabit, toggleHabit } from '@/lib/db/wellbeing';
+import { habitCounts, isPlanned, selectToday } from '@/lib/select';
 import { Glance } from './Glance';
 import { thoughtFor } from './thoughts';
 import { TodayRail } from './TodayRail';
@@ -135,34 +135,76 @@ export function TodayView() {
 function HabitStrip({ today }: { today: string }) {
   const habits = useHabits();
   const logs = useHabitLogs(today);
-  const done = useMemo(() => habitDays(logs ?? []), [logs]);
+  const counts = useMemo(() => habitCounts(logs ?? []), [logs]);
   const planned = (habits ?? []).filter((habit) => isPlanned(habit, today));
   if (planned.length === 0) return null;
-  const count = planned.filter((habit) => done.get(habit.id)?.has(today)).length;
+  const countOf = (id: string) => counts.get(id)?.get(today) ?? 0;
+  const finished = planned.filter((habit) => countOf(habit.id) >= (habit.target ?? 1)).length;
 
   return (
     <section className={styles.habits} aria-label="Today's habits">
       <div className={styles.habitsHead}>
         <span className="eyebrow">Habits</span>
         <span className="eyebrow tabular">
-          {count}/{planned.length}
+          {finished}/{planned.length}
         </span>
       </div>
       <div className={styles.habitList}>
         {planned.map((habit) => {
-          const checked = Boolean(done.get(habit.id)?.has(today));
+          const target = habit.target ?? 1;
+          const count = countOf(habit.id);
+          const checked = count >= target;
+          const style = {
+            '--habit': `var(--${habit.color})`,
+            '--progress': Math.min(count / target, 1),
+          } as React.CSSProperties;
+
+          if (target === 1) {
+            return (
+              <button
+                key={habit.id}
+                type="button"
+                className={styles.habit}
+                aria-pressed={checked}
+                style={style}
+                onClick={() => void toggleHabit(habit.id, today)}
+              >
+                <span className={styles.habitCheck}>{checked && <Check aria-hidden="true" />}</span>
+                {habit.name}
+              </button>
+            );
+          }
+
+          // Counted habit: each tap adds one, and the chip fills up toward the goal.
+          const unit = habit.unit ? ` ${habit.unit}` : '';
           return (
-            <button
-              key={habit.id}
-              type="button"
-              className={styles.habit}
-              aria-pressed={checked}
-              style={{ '--habit': `var(--${habit.color})` } as React.CSSProperties}
-              onClick={() => void toggleHabit(habit.id, today)}
-            >
-              <span className={styles.habitCheck}>{checked && <Check aria-hidden="true" />}</span>
-              {habit.name}
-            </button>
+            <span key={habit.id} className={styles.counted} data-done={checked || undefined} style={style}>
+              <button
+                type="button"
+                className={styles.countAdd}
+                onClick={() => void stepHabit(habit.id, today, 1)}
+                aria-label={`${habit.name}: ${count} of ${target}${unit}. Add one`}
+              >
+                <span className={styles.habitCheck}>
+                  {checked ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                </span>
+                {habit.name}
+                <span className={`tabular ${styles.countText}`}>
+                  {count}/{target}
+                  {unit}
+                </span>
+              </button>
+              {count > 0 && (
+                <button
+                  type="button"
+                  className={styles.countUndo}
+                  onClick={() => void stepHabit(habit.id, today, -1)}
+                  aria-label={`${habit.name}: remove one`}
+                >
+                  <Minus aria-hidden="true" />
+                </button>
+              )}
+            </span>
           );
         })}
       </div>

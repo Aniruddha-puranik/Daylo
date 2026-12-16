@@ -34,7 +34,7 @@ export function ReviewView() {
       habits
         ? habitRate(
             habits,
-            habitDays(logs ?? []),
+            habitDays(logs ?? [], habits ?? []),
             week.filter((day) => day <= today),
           )
         : null,

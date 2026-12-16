@@ -97,13 +97,26 @@ export function searchTasks(tasks: Task[], query: string, limit = 8): Task[] {
 
 export const isPlanned = (habit: Habit, day: ISODate) => habit.days.includes(weekdayOf(day));
 
-export function habitDays(logs: HabitLog[]): Map<string, Set<ISODate>> {
-  const days = new Map<string, Set<ISODate>>();
+/** How many times each habit was done on each day. */
+export function habitCounts(logs: HabitLog[]): Map<string, Map<ISODate, number>> {
+  const counts = new Map<string, Map<ISODate, number>>();
   for (const log of logs) {
     if (log.deletedAt !== null) continue;
-    const set = days.get(log.habitId) ?? new Set<ISODate>();
-    set.add(log.date);
-    days.set(log.habitId, set);
+    const days = counts.get(log.habitId) ?? new Map<ISODate, number>();
+    // Logs written before counted habits existed have no count: they mean "done once".
+    days.set(log.date, log.count ?? 1);
+    counts.set(log.habitId, days);
+  }
+  return counts;
+}
+
+/** The days each habit was completed: reached its daily goal (once, for a simple habit). */
+export function habitDays(logs: HabitLog[], habits: Pick<Habit, 'id' | 'target'>[] = []): Map<string, Set<ISODate>> {
+  const targets = new Map(habits.map((habit) => [habit.id, habit.target ?? 1]));
+  const days = new Map<string, Set<ISODate>>();
+  for (const [habitId, counts] of habitCounts(logs)) {
+    const target = targets.get(habitId) ?? 1;
+    days.set(habitId, new Set([...counts].filter(([, count]) => count >= target).map(([date]) => date)));
   }
   return days;
 }

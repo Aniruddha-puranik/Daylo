@@ -103,6 +103,96 @@
   background: var(--habit);
 }
 
+/* Counted habits (e.g. 8 glasses of water): the chip fills from the left as the count grows. */
+.counted {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  isolation: isolate;
+  transition: border-color var(--fast) var(--ease);
+}
+
+.counted::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--habit) 22%, var(--surface));
+  transform: scaleX(var(--progress));
+  transform-origin: left;
+  transition: transform 420ms var(--spring);
+}
+
+.counted:hover {
+  border-color: var(--habit);
+}
+
+.counted[data-done] {
+  border-color: transparent;
+}
+
+.counted[data-done] .habitCheck {
+  background: var(--habit);
+}
+
+.countAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 12px 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease);
+}
+
+.countAdd:active {
+  transform: scale(0.96);
+}
+
+.countAdd .habitCheck {
+  color: var(--habit);
+}
+
+.counted[data-done] .countAdd .habitCheck {
+  color: var(--surface);
+}
+
+.countText {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.countUndo {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 100%;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.countUndo:hover {
+  color: var(--ink);
+}
+
+.countUndo svg {
+  width: 14px;
+  height: 14px;
+}
+
 .thought {
   margin-top: 12px;
   text-align: center;

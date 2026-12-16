@@ -11,8 +11,8 @@ import {
   uncompleteTask,
   updateTask,
 } from '@/lib/db/tasks';
-import { readSettings, toggleHabit, createHabit, updateSettings } from '@/lib/db/wellbeing';
-import { habitStreak, selectToday } from '@/lib/select';
+import { readSettings, stepHabit, toggleHabit, createHabit, updateSettings } from '@/lib/db/wellbeing';
+import { habitCounts, habitDays, habitStreak, selectToday } from '@/lib/select';
 
 beforeEach(async () => {
   await eraseEverything();
@@ -92,6 +92,59 @@ describe('projects', () => {
 });
 
 describe('habits and settings', () => {
+  it('counts a habit toward its daily goal, one tap at a time', async () => {
+    const water = await createHabit('Water', [0, 1, 2, 3, 4, 5, 6], 'sky', { target: 8, unit: 'glasses' });
+    const day = '2026-12-16';
+    for (let glass = 0; glass < 7; glass++) await stepHabit(water.id, day, 1);
+    let logs = await db.habitLogs.toArray();
+    expect(habitCounts(logs).get(water.id)?.get(day)).toBe(7);
+    expect(habitDays(logs, [water]).get(water.id)?.has(day)).toBe(false);
+
+    await stepHabit(water.id, day, 1);
+    logs = await db.habitLogs.toArray();
+    expect(habitDays(logs, [water]).get(water.id)?.has(day)).toBe(true);
+    expect(logs).toHaveLength(1);
+
+    // Removing one undoes completion; removing all clears the day.
+    await stepHabit(water.id, day, -1);
+    expect(
+      habitDays(await db.habitLogs.toArray(), [water])
+        .get(water.id)
+        ?.has(day),
+    ).toBe(false);
+    for (let glass = 0; glass < 10; glass++) await stepHabit(water.id, day, -1);
+    expect(
+      habitCounts(await db.habitLogs.toArray())
+        .get(water.id)
+        ?.has(day),
+    ).toBeFalsy();
+
+    // Checking it off on the Habits grid fills it to the goal, and again clears it.
+    expect(await toggleHabit(water.id, day, 8)).toBe(true);
+    expect(
+      habitCounts(await db.habitLogs.toArray())
+        .get(water.id)
+        ?.get(day),
+    ).toBe(8);
+    expect(await toggleHabit(water.id, day, 8)).toBe(false);
+  });
+
+  it('treats logs from before counted habits as done once', () => {
+    const legacy = {
+      id: 'h:2026-12-15',
+      habitId: 'h',
+      date: '2026-12-15',
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+    };
+    expect(
+      habitDays([legacy as never], [{ id: 'h', target: 1 }])
+        .get('h')
+        ?.has('2026-12-15'),
+    ).toBe(true);
+  });
+
   it('toggles one log per day and counts streaks over planned days', async () => {
     const habit = await createHabit('Read', [1, 2, 3, 4, 5]);
     expect(await toggleHabit(habit.id, '2026-12-15')).toBe(true);

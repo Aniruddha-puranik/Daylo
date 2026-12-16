@@ -14,7 +14,12 @@ import {
 
 // ---- habits ----
 
-export async function createHabit(name: string, days: number[], color?: ProjectColor): Promise<Habit> {
+export async function createHabit(
+  name: string,
+  days: number[],
+  color?: ProjectColor,
+  goal: { target?: number; unit?: string } = {},
+): Promise<Habit> {
   const stamp = now();
   const count = await db.habits.filter(alive).count();
   const habit = habitSchema.parse({
@@ -22,6 +27,8 @@ export async function createHabit(name: string, days: number[], color?: ProjectC
     name,
     days: [...new Set(days)].sort(),
     color: color ?? PROJECT_COLORS[count % PROJECT_COLORS.length],
+    target: goal.target ?? 1,
+    unit: goal.unit ?? '',
     archivedAt: null,
     order: stamp,
     createdAt: stamp,
@@ -32,7 +39,10 @@ export async function createHabit(name: string, days: number[], color?: ProjectC
   return habit;
 }
 
-export async function updateHabit(id: string, patch: Partial<Pick<Habit, 'name' | 'days' | 'color' | 'archivedAt'>>) {
+export async function updateHabit(
+  id: string,
+  patch: Partial<Pick<Habit, 'name' | 'days' | 'color' | 'archivedAt' | 'target' | 'unit'>>,
+) {
   const current = await db.habits.get(id);
   if (!current) return;
   await db.habits.put(habitSchema.parse({ ...current, ...patch, updatedAt: now() }));
@@ -47,19 +57,47 @@ export async function restoreHabit(id: string): Promise<void> {
   await db.habits.update(id, { deletedAt: null, updatedAt: now() });
 }
 
-/** Checks a habit off for a day, or un-checks it. One log per habit per day, keyed so it can never duplicate. */
-export async function toggleHabit(habitId: string, date: ISODate): Promise<boolean> {
+/** Sets how many times a habit was done on a day; 0 removes the log. One log per habit per day, so no duplicates. */
+async function setHabitCount(habitId: string, date: ISODate, count: number): Promise<void> {
   const id = `${habitId}:${date}`;
+  const stamp = now();
+  const existing = await db.habitLogs.get(id);
+  if (count <= 0) {
+    if (existing && existing.deletedAt === null) await db.habitLogs.update(id, { deletedAt: stamp, updatedAt: stamp });
+    return;
+  }
+  await db.habitLogs.put({
+    id,
+    habitId,
+    date,
+    count: Math.min(count, 99),
+    createdAt: existing?.createdAt ?? stamp,
+    updatedAt: stamp,
+    deletedAt: null,
+  });
+}
+
+const countOf = (log: { count?: number; deletedAt: number | null } | undefined) =>
+  log && log.deletedAt === null ? (log.count ?? 1) : 0;
+
+/**
+ * Checks a habit off for a day, or un-checks it. For a counted habit, checking fills it to its goal and un-checking
+ * clears the day. Returns whether the day is now done.
+ */
+export async function toggleHabit(habitId: string, date: ISODate, target = 1): Promise<boolean> {
   return db.transaction('rw', db.habitLogs, async () => {
-    const stamp = now();
-    const existing = await db.habitLogs.get(id);
-    if (existing && existing.deletedAt === null) {
-      await db.habitLogs.update(id, { deletedAt: stamp, updatedAt: stamp });
-      return false;
-    }
-    if (existing) await db.habitLogs.update(id, { deletedAt: null, updatedAt: stamp });
-    else await db.habitLogs.add({ id, habitId, date, createdAt: stamp, updatedAt: stamp, deletedAt: null });
-    return true;
+    const done = countOf(await db.habitLogs.get(`${habitId}:${date}`)) >= target;
+    await setHabitCount(habitId, date, done ? 0 : target);
+    return !done;
+  });
+}
+
+/** Adds (or with a negative step, removes) one for a counted habit, like one more glass of water. */
+export async function stepHabit(habitId: string, date: ISODate, step: 1 | -1): Promise<number> {
+  return db.transaction('rw', db.habitLogs, async () => {
+    const next = Math.max(0, countOf(await db.habitLogs.get(`${habitId}:${date}`)) + step);
+    await setHabitCount(habitId, date, next);
+    return next;
   });
 }
 

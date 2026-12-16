@@ -65,6 +65,10 @@ export const habitSchema = z.object({
   color: projectColorSchema,
   /** Weekdays the habit is planned for (0 = Sunday). */
   days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+  /** How many times a day counts as done, e.g. 8 glasses of water. 1 is a simple check-off. */
+  target: z.number().int().min(1).max(50).default(1),
+  /** What is being counted, e.g. "glasses". */
+  unit: z.string().trim().max(24).default(''),
   archivedAt: timestamp.nullable(),
   order: z.number(),
 });
@@ -73,6 +77,8 @@ export const habitLogSchema = z.object({
   ...base,
   habitId: z.string(),
   date: isoDate,
+  /** Times done that day (for counted habits); a plain check-off is 1. */
+  count: z.number().int().min(1).max(99).default(1),
 });
 
 export const sessionSchema = z.object({

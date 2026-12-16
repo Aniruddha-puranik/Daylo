@@ -177,3 +177,53 @@
 .spacer {
   flex: 1;
 }
+
+.goal {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--habit) 16%, transparent);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A counted habit part-way to its goal: the cell fills from the bottom. */
+.cell[data-partial] {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--habit) 45%, transparent) calc(var(--progress) * 100%),
+    transparent 0
+  );
+}
+
+.cellCount {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.goalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.goalRow .input {
+  flex: 1 1 160px;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+.stepValue {
+  min-width: 52px;
+  font-weight: 600;
+  text-align: center;
+}

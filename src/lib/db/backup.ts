@@ -183,6 +183,8 @@ export async function importFromV1(storage: Storage = window.localStorage): Prom
       name: habit.trim().slice(0, 80),
       color: PROJECT_COLORS[index % PROJECT_COLORS.length]!,
       days: [0, 1, 2, 3, 4, 5, 6],
+      target: 1,
+      unit: '',
       archivedAt: null,
       order: stamp + index,
       ...meta,
@@ -193,7 +195,7 @@ export async function importFromV1(storage: Storage = window.localStorage): Prom
     if (!isISODate(date)) continue;
     for (const habitName of names) {
       const habitId = habitIds.get(habitName.trim());
-      if (habitId) logs.push({ id: `${habitId}:${date}`, habitId, date, ...meta });
+      if (habitId) logs.push({ id: `${habitId}:${date}`, habitId, date, count: 1, ...meta });
     }
   }
 
