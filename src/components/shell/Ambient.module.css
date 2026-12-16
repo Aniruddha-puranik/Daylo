@@ -1,0 +1,101 @@
+/* Sits behind everything in the shell (the shell isolates a stacking context, so -1 stays inside it). */
+.ambient {
+  --glow-1: #8fd3ff;
+  --glow-2: #a6e3c0;
+  --glow-3: #ffe39a;
+  --strength: 0.5;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 2s var(--ease);
+}
+
+.ambient[data-phase='dawn'] {
+  --glow-1: #ffb38a;
+  --glow-2: #f6a5c0;
+  --glow-3: #b9b4f5;
+}
+
+.ambient[data-phase='dusk'] {
+  --glow-1: #ffb066;
+  --glow-2: #f28a7a;
+  --glow-3: #9d8cf0;
+}
+
+.ambient[data-phase='night'] {
+  --glow-1: #5b6ee0;
+  --glow-2: #2a8f99;
+  --glow-3: #7a55c8;
+}
+
+:global([data-theme='dark']) .ambient {
+  --strength: 0.34;
+}
+
+.ambient span {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: var(--strength);
+  transition: background 3s var(--ease);
+  will-change: transform;
+}
+
+.one {
+  top: -25vmax;
+  right: -15vmax;
+  background: radial-gradient(circle, var(--glow-1), transparent 65%);
+  animation: drift-one 38s ease-in-out infinite alternate;
+}
+
+.two {
+  bottom: -30vmax;
+  left: -10vmax;
+  background: radial-gradient(circle, var(--glow-2), transparent 65%);
+  animation: drift-two 46s ease-in-out infinite alternate;
+}
+
+.three {
+  top: 20vmax;
+  left: 35vw;
+  width: 45vmax;
+  height: 45vmax;
+  background: radial-gradient(circle, var(--glow-3), transparent 65%);
+  opacity: calc(var(--strength) * 0.7);
+  animation: drift-three 54s ease-in-out infinite alternate;
+}
+
+@keyframes drift-one {
+  to {
+    transform: translate(-8vmax, 6vmax) scale(1.1);
+  }
+}
+
+@keyframes drift-two {
+  to {
+    transform: translate(10vmax, -5vmax) scale(1.15);
+  }
+}
+
+@keyframes drift-three {
+  to {
+    transform: translate(-6vmax, -8vmax) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient span {
+    animation: none;
+  }
+}
+
+/* Printing gets a plain page. */
+@media print {
+  .ambient {
+    display: none;
+  }
+}

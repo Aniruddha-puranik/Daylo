@@ -6,8 +6,10 @@
   gap: 18px;
   height: 100dvh;
   padding: 22px 14px 16px;
-  border-right: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface-2) 45%, var(--bg));
+  border-right: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   overflow-y: auto;
 }
 

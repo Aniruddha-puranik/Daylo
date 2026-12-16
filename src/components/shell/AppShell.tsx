@@ -11,6 +11,7 @@ import { countOpen } from '@/lib/select';
 import '@/lib/install';
 import { applyTheme, readTheme } from '@/lib/theme';
 import { PaletteProvider } from './CommandPalette';
+import { Ambient } from './Ambient';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { Tour } from './Tour';
@@ -57,6 +58,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={styles.shell}>
+      <Ambient />
       <a href="#main" className="skip-link">
         Skip to content
       </a>

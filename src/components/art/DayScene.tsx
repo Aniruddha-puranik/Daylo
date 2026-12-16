@@ -8,7 +8,7 @@ import styles from './DayScene.module.css';
  * and at night the moon and stars come out. Drawn in SVG, so it is crisp and weighs almost nothing.
  */
 
-type Phase = 'dawn' | 'day' | 'dusk' | 'night';
+export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 
 const PALETTES: Record<
   Phase,
@@ -40,7 +40,7 @@ const PALETTES: Record<
   },
 };
 
-function phaseOf(hour: number): Phase {
+export function phaseOf(hour: number): Phase {
   if (hour >= 5 && hour < 8) return 'dawn';
   if (hour >= 8 && hour < 17) return 'day';
   if (hour >= 17 && hour < 20) return 'dusk';

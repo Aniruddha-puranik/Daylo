@@ -1,4 +1,6 @@
 .shell {
+  /* Keeps the ambient glow (z-index -1) behind the shell's content but above the page background. */
+  isolation: isolate;
   display: grid;
   grid-template-columns: var(--sidebar) minmax(0, 1fr);
   min-height: 100dvh;
