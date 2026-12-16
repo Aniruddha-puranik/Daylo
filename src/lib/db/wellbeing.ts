@@ -1,11 +1,13 @@
 import { todayISO, type ISODate } from '../dates';
 import { alive, db, newId, now } from './database';
 import {
+  checkinSchema,
   DEFAULT_SETTINGS,
   habitSchema,
   PROJECT_COLORS,
   sessionSchema,
   settingsSchema,
+  type Checkin,
   type Habit,
   type ProjectColor,
   type Session,
@@ -98,6 +100,33 @@ export async function stepHabit(habitId: string, date: ISODate, step: 1 | -1): P
     const next = Math.max(0, countOf(await db.habitLogs.get(`${habitId}:${date}`)) + step);
     await setHabitCount(habitId, date, next);
     return next;
+  });
+}
+
+// ---- daily check-in ----
+
+/** Saves part of a day's check-in (mood, energy or note), creating it on first use. */
+export async function saveCheckin(
+  date: ISODate,
+  patch: Partial<Pick<Checkin, 'mood' | 'energy' | 'note'>>,
+): Promise<void> {
+  await db.transaction('rw', db.checkins, async () => {
+    const stamp = now();
+    const current = await db.checkins.get(date);
+    await db.checkins.put(
+      checkinSchema.parse({
+        id: date,
+        date,
+        mood: null,
+        energy: null,
+        note: '',
+        createdAt: stamp,
+        deletedAt: null,
+        ...current,
+        ...patch,
+        updatedAt: stamp,
+      }),
+    );
   });
 }
 

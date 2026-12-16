@@ -16,8 +16,8 @@ import {
   uncompleteTask,
   updateTask,
 } from '@/lib/db/tasks';
-import { readSettings, stepHabit, toggleHabit, createHabit, updateSettings } from '@/lib/db/wellbeing';
-import { habitCounts, habitDays, habitStreak, selectToday } from '@/lib/select';
+import { readSettings, saveCheckin, stepHabit, toggleHabit, createHabit, updateSettings } from '@/lib/db/wellbeing';
+import { habitCounts, habitDays, habitStreak, selectFeelings, selectToday } from '@/lib/select';
 
 beforeEach(async () => {
   await eraseEverything();
@@ -93,6 +93,44 @@ describe('projects', () => {
     await restoreProject(project.id, stamp);
     expect((await db.tasks.get(kept.id))?.deletedAt).toBeNull();
     expect((await db.tasks.get(earlier.id))?.deletedAt).toBe(1);
+  });
+});
+
+describe('check-ins', () => {
+  it('keeps one check-in per day and fills it in part by part', async () => {
+    await saveCheckin('2026-12-16', { mood: 4 });
+    await saveCheckin('2026-12-16', { energy: 2 });
+    await saveCheckin('2026-12-16', { note: 'Long day, good talk with Sam' });
+    await saveCheckin('2026-12-14', { mood: 2, energy: 3 });
+    const all = await db.checkins.toArray();
+    expect(all).toHaveLength(2);
+    expect(await db.checkins.get('2026-12-16')).toMatchObject({
+      mood: 4,
+      energy: 2,
+      note: 'Long day, good talk with Sam',
+    });
+
+    const week = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'];
+    const feelings = selectFeelings(all, week);
+    expect(feelings.mood).toBe(3);
+    expect(feelings.energy).toBe(2.5);
+    expect(feelings.checkedIn).toBe(2);
+    expect(feelings.days[1]).toEqual({ date: '2026-12-15', mood: null, energy: null, note: '' });
+  });
+
+  it('backs up check-ins and still imports backups made before them', async () => {
+    await createTask({ title: 'Keep me' });
+    await saveCheckin('2026-12-16', { mood: 5, energy: 5 });
+    const backup = await exportBackup();
+    expect(backup.checkins).toHaveLength(1);
+
+    const { checkins: _checkins, ...older } = backup;
+    expect((await importBackup(JSON.stringify(older))).ok).toBe(true);
+    expect(await db.checkins.count()).toBe(0);
+    expect(await db.tasks.count()).toBe(1);
+
+    expect((await importBackup(JSON.stringify(backup))).ok).toBe(true);
+    expect((await db.checkins.get('2026-12-16'))?.mood).toBe(5);
   });
 });
 

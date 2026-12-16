@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isISODate, todayISO } from '../dates';
 import { db, newId, now } from './database';
 import {
+  checkinSchema,
   habitLogSchema,
   habitSchema,
   PROJECT_COLORS,
@@ -27,18 +28,21 @@ const backupSchema = z.object({
   habits: z.array(habitSchema),
   habitLogs: z.array(habitLogSchema),
   sessions: z.array(sessionSchema),
+  /** Added after the first Daylo 2 backups, which import with none. */
+  checkins: z.array(checkinSchema).default([]),
   settings: settingsSchema.nullable(),
 });
 
 export type Backup = z.infer<typeof backupSchema>;
 
 export async function exportBackup(): Promise<Backup> {
-  const [tasks, projects, habits, habitLogs, sessions, settings] = await Promise.all([
+  const [tasks, projects, habits, habitLogs, sessions, checkins, settings] = await Promise.all([
     db.tasks.toArray(),
     db.projects.toArray(),
     db.habits.toArray(),
     db.habitLogs.toArray(),
     db.sessions.toArray(),
+    db.checkins.toArray(),
     db.settings.get('settings'),
   ]);
   return {
@@ -50,6 +54,7 @@ export async function exportBackup(): Promise<Backup> {
     habits,
     habitLogs,
     sessions,
+    checkins,
     settings: settings ?? null,
   };
 }
@@ -67,13 +72,14 @@ export async function importBackup(json: string): Promise<ImportResult> {
   const parsed = backupSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: 'That file is not a Daylo 2 backup, or it is damaged.' };
   const data = parsed.data;
-  await db.transaction('rw', [db.tasks, db.projects, db.habits, db.habitLogs, db.sessions, db.settings], async () => {
+  await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.map((table) => table.clear()));
     await db.tasks.bulkAdd(data.tasks);
     await db.projects.bulkAdd(data.projects);
     await db.habits.bulkAdd(data.habits);
     await db.habitLogs.bulkAdd(data.habitLogs);
     await db.sessions.bulkAdd(data.sessions);
+    await db.checkins.bulkAdd(data.checkins);
     if (data.settings) await db.settings.put(data.settings);
   });
   return { ok: true, tasks: data.tasks.filter((task) => task.deletedAt === null).length };

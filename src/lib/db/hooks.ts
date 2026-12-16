@@ -30,6 +30,12 @@ export const useHabits = () =>
 export const useHabitLogs = (from: string) =>
   useLiveQuery(() => db.habitLogs.where('date').aboveOrEqual(from).toArray(), [from]);
 
+export const useCheckins = (from: string) =>
+  useLiveQuery(() => db.checkins.where('date').aboveOrEqual(from).toArray(), [from]);
+
+/** A day's check-in: undefined while loading, null when there is none yet. */
+export const useCheckin = (date: string) => useLiveQuery(async () => (await db.checkins.get(date)) ?? null, [date]);
+
 export const useSessions = (from: string) =>
   useLiveQuery(() => db.sessions.where('date').aboveOrEqual(from).toArray(), [from]);
 

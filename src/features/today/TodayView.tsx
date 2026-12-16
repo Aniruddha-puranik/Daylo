@@ -15,6 +15,7 @@ import { stepHabit, toggleHabit } from '@/lib/db/wellbeing';
 import { habitCounts, isPlanned, selectToday } from '@/lib/select';
 import { Glance } from './Glance';
 import { thoughtFor } from './thoughts';
+import { CheckIn } from './CheckIn';
 import { TodayRail } from './TodayRail';
 import { TodayHero } from './TodayHero';
 import { Welcome } from './Welcome';
@@ -121,6 +122,7 @@ export function TodayView() {
               )}
             </>
           )}
+          <CheckIn today={today} />
           <p className={styles.thought}>“{thoughtFor(today)}”</p>
         </div>
       </div>

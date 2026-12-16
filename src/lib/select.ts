@@ -1,5 +1,5 @@
 import { addDays, diffDays, toISODate, weekdayOf, type ISODate } from './dates';
-import type { Habit, HabitLog, Session, Task } from './db/schema';
+import type { Checkin, Habit, HabitLog, Session, Task } from './db/schema';
 
 /**
  * Pure views over the stored records. Components ask for "today's tasks", never filter inline,
@@ -181,5 +181,28 @@ export function selectWeek(tasks: Task[], sessions: Session[], range: ISODate[])
     focusMinutes: Math.round(perDay.reduce((sum, day) => sum + day.focus, 0)),
     /** Breathing and meditation, together. */
     mindfulMinutes: Math.round(mindful),
+  };
+}
+
+// ---- check-ins ----
+
+export type FeelingDay = { date: ISODate; mood: number | null; energy: number | null; note: string };
+
+/** Each day's mood and energy over a range, with the averages of the days that have them. */
+export function selectFeelings(checkins: Checkin[], range: ISODate[]) {
+  const byDate = new Map(checkins.filter((checkin) => checkin.deletedAt === null).map((c) => [c.date, c]));
+  const days: FeelingDay[] = range.map((date) => {
+    const checkin = byDate.get(date);
+    return { date, mood: checkin?.mood ?? null, energy: checkin?.energy ?? null, note: checkin?.note ?? '' };
+  });
+  const average = (values: (number | null)[]) => {
+    const present = values.filter((value): value is number => value !== null);
+    return present.length ? present.reduce((sum, value) => sum + value, 0) / present.length : null;
+  };
+  return {
+    days,
+    mood: average(days.map((day) => day.mood)),
+    energy: average(days.map((day) => day.energy)),
+    checkedIn: days.filter((day) => day.mood !== null || day.energy !== null || day.note).length,
   };
 }

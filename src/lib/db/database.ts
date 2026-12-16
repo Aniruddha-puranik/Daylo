@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie';
-import type { Habit, HabitLog, Project, Session, Settings, Task } from './schema';
+import type { Checkin, Habit, HabitLog, Project, Session, Settings, Task } from './schema';
 
 /**
  * IndexedDB via Dexie. Survives "clear cookies" far better than localStorage, holds far more,
@@ -15,6 +15,7 @@ export class DayloDatabase extends Dexie {
   habitLogs!: EntityTable<HabitLog, 'id'>;
   sessions!: EntityTable<Session, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
+  checkins!: EntityTable<Checkin, 'id'>;
 
   constructor(name = 'daylo') {
     super(name);
@@ -26,6 +27,8 @@ export class DayloDatabase extends Dexie {
       sessions: 'id, kind, date, updatedAt',
       settings: 'id',
     });
+    // v2: daily check-ins (mood, energy, a journal line).
+    this.version(2).stores({ checkins: 'id, date, updatedAt' });
   }
 }
 

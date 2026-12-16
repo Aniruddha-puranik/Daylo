@@ -90,6 +90,17 @@ export const habitLogSchema = z.object({
   count: z.number().int().min(1).max(99).default(1),
 });
 
+/** How a day felt: one check-in per day, keyed by its date. Every part is optional. */
+export const checkinSchema = z.object({
+  ...base,
+  date: isoDate,
+  /** 1 (rough) to 5 (great). */
+  mood: z.number().int().min(1).max(5).nullable(),
+  /** 1 (drained) to 5 (charged). */
+  energy: z.number().int().min(1).max(5).nullable(),
+  note: z.string().max(2000),
+});
+
 export const sessionSchema = z.object({
   ...base,
   kind: z.enum(['focus', 'breathe', 'meditate']),
@@ -129,6 +140,7 @@ export type ProjectColor = z.infer<typeof projectColorSchema>;
 export type Habit = z.infer<typeof habitSchema>;
 export type HabitLog = z.infer<typeof habitLogSchema>;
 export type Session = z.infer<typeof sessionSchema>;
+export type Checkin = z.infer<typeof checkinSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = settingsSchema.parse({ id: 'settings' });

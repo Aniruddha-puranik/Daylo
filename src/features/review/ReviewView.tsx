@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { addDays, formatDuration, MONTH_SHORT, partsOf, WEEKDAY_SHORT, weekDays, weekdayOf } from '@/lib/dates';
 import { useHabitLogs, useHabits, useSessions, useSettings, useTasks, useToday } from '@/lib/db/hooks';
 import { habitDays, habitRate, selectToday, selectWeek } from '@/lib/select';
+import { WeekFeelings } from './WeekFeelings';
 import styles from './ReviewView.module.css';
 
 const label = (iso: string) => {
@@ -143,6 +144,8 @@ export function ReviewView() {
           </p>
         )}
       </section>
+
+      <WeekFeelings key={`feelings-${first}`} week={week} today={today} />
 
       <div className={styles.lists}>
         {offset === 0 && overdue.length > 0 && (

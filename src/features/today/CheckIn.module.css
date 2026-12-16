@@ -1,0 +1,166 @@
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.head {
+  display: grid;
+  gap: 2px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mood {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform 260ms var(--spring);
+}
+
+.mood svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.75;
+}
+
+.mood:hover {
+  border-color: var(--mood);
+  color: var(--ink);
+}
+
+.mood:active {
+  transform: scale(0.94);
+}
+
+.mood[aria-checked='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--mood) 22%, var(--surface));
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.mood[aria-checked='true'] svg {
+  color: color-mix(in srgb, var(--mood) 80%, var(--ink));
+}
+
+.energyRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.energyLabel {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.energy {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 30px;
+}
+
+.bar {
+  width: 22px;
+  height: var(--h);
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    transform 260ms var(--spring);
+}
+
+.bar:hover {
+  transform: scaleY(1.08);
+  transform-origin: bottom;
+}
+
+.bar[data-on] {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+.energyValue {
+  min-width: 60px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+}
+
+.summaryMood {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mood) 22%, var(--surface));
+  color: color-mix(in srgb, var(--mood) 80%, var(--ink));
+}
+
+.summaryMood svg {
+  width: 22px;
+  height: 22px;
+}
+
+.summaryText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.summaryText .hint {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .mood span {
+    font-size: 11px;
+  }
+
+  .mood svg {
+    width: 22px;
+    height: 22px;
+  }
+}
