@@ -162,3 +162,83 @@
   border-bottom: 1px solid var(--line);
   font-size: var(--text-sm);
 }
+
+.enter {
+  margin-top: -12px;
+  color: var(--ink-3);
+}
+
+/* Full screen: the timer alone, above everything else in the app. */
+.timer[data-zen] {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  align-content: center;
+  gap: 32px;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+  animation: zen-in 480ms var(--ease) both;
+}
+
+.timer[data-zen] .ring {
+  width: min(440px, 78vw, 58dvh);
+}
+
+.timer[data-zen] .clock {
+  font-size: clamp(3rem, 11vmin, 5.5rem);
+}
+
+.zenTask {
+  max-width: min(36rem, 90vw);
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-lg, 1.125rem);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exit {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+}
+
+.exit,
+.timer[data-zen] .controls,
+.timer[data-zen] .cycle,
+.zenTask {
+  transition: opacity 600ms var(--ease);
+}
+
+/* Still for a few seconds: only the clock stays. */
+.timer[data-idle] {
+  cursor: none;
+}
+
+.timer[data-idle] .exit,
+.timer[data-idle] .controls,
+.timer[data-idle] .cycle {
+  opacity: 0;
+}
+
+.timer[data-idle] .zenTask {
+  opacity: 0.55;
+}
+
+@keyframes zen-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer[data-zen] {
+    animation: none;
+  }
+}

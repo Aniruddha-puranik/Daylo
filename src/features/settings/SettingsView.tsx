@@ -200,6 +200,13 @@ export function SettingsView() {
               onChange={(longBreakMinutes) => save({ longBreakMinutes })}
             />
           </Row>
+          <Row title="Full screen while focusing" hint="Starting a focus block hides everything but the timer.">
+            <Switch
+              label="Full screen while focusing"
+              checked={settings.focusFullscreen ?? true}
+              onChange={(focusFullscreen) => save({ focusFullscreen })}
+            />
+          </Row>
           <Row title="Sounds" hint="Chimes for timers, completed tasks and breathing cues.">
             <Switch label="Sounds" checked={settings.sounds} onChange={(sounds) => save({ sounds })} />
           </Row>

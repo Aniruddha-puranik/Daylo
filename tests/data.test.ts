@@ -100,6 +100,7 @@ describe('what is new', () => {
   it('treats settings saved before the note existed as not seen yet', async () => {
     await db.settings.put({ id: 'settings', onboarded: true, toured: true } as never);
     expect((await readSettings()).seenUpdate).toBe(0);
+    expect((await readSettings()).focusFullscreen).toBe(true);
     await updateSettings({ seenUpdate: 1 });
     expect((await readSettings()).seenUpdate).toBe(1);
   });

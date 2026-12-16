@@ -123,6 +123,8 @@ export const settingsSchema = z.object({
   shortBreakMinutes: z.number().int().min(1).max(30).default(5),
   longBreakMinutes: z.number().int().min(5).max(60).default(15),
   sounds: z.boolean().default(true),
+  /** Starting a focus block goes full screen and hides everything but the timer. */
+  focusFullscreen: z.boolean().default(true),
   reminders: z.boolean().default(false),
   /** Minutes before a timed task to remind. */
   reminderLead: z.number().int().min(0).max(120).default(10),
