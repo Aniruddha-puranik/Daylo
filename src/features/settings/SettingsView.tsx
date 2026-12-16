@@ -228,10 +228,10 @@ export function SettingsView() {
           )}
         </Section>
 
-        <Section title="Planner" id="ai">
+        <Section title="Planner">
           <Row
             title="Plan my day"
-            hint="Suggests time blocks for today. Works on your device; AI makes it smarter when connected."
+            hint="Suggests time blocks for today. Works on your device; add an AI key under Advanced for smarter plans."
           >
             <Switch
               label="Plan my day"
@@ -239,7 +239,6 @@ export function SettingsView() {
               onChange={(plannerEnabled) => save({ plannerEnabled })}
             />
           </Row>
-          <AiKeySection />
         </Section>
 
         <Section title="App">
@@ -260,6 +259,10 @@ export function SettingsView() {
               <Smartphone aria-hidden="true" /> Install
             </button>
           </Row>
+        </Section>
+
+        <Section title="Advanced" id="ai">
+          <AiKeySection />
         </Section>
 
         <Section title="Your data">

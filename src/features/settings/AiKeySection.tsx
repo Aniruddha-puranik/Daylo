@@ -62,13 +62,28 @@ export function AiKeySection() {
 
   if (status === 'loading') {
     return (
-      <Row title="Your OpenRouter account" hint="Checking…">
+      <Row title="AI key (OpenRouter)" hint="Checking…">
         <LoaderCircle aria-hidden="true" className={styles.spin} />
       </Row>
     );
   }
-  // Offline, or this server does not support personal keys: stay quiet.
-  if (!status || !status.available) return null;
+  // Always visible, so people can find it; explain why it cannot be used right now.
+  if (!status || !status.available) {
+    return (
+      <Row
+        title="AI key (OpenRouter)"
+        hint={
+          !status
+            ? 'Could not reach Daylo to check. Connect to the internet and reopen Settings.'
+            : 'Not available on this server yet: its owner needs to set KEY_COOKIE_SECRET. Plan my day still works on your device.'
+        }
+      >
+        <button type="button" className="btn btn-sm" disabled>
+          <KeyRound aria-hidden="true" /> Connect
+        </button>
+      </Row>
+    );
+  }
 
   if (status.connected) {
     const { info } = status;
@@ -92,8 +107,8 @@ export function AiKeySection() {
   return (
     <>
       <Row
-        title="Use your own OpenRouter account"
-        hint="Optional. Plan my day then runs on your account. The key stays locked on this device, out of reach of the page."
+        title="AI key (OpenRouter)"
+        hint="Optional. Sign in to OpenRouter or paste your key, and Plan my day runs on your own account. The key stays locked on this device, out of reach of the page."
       >
         <button type="button" className="btn btn-primary btn-sm" onClick={() => void connect()} disabled={busy}>
           {busy && !pasting ? (
@@ -114,7 +129,7 @@ export function AiKeySection() {
             setProblem(null);
           }}
         >
-          {pasting ? 'Cancel' : 'Have a key already? Paste it instead'}
+          {pasting ? 'Cancel' : 'Paste an API key instead'}
         </button>
         <AnimatePresence initial={false}>
           {pasting && (
