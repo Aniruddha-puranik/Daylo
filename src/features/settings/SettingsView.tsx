@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, CalendarPlus, Compass, Download, Smartphone, Trash2, Upload } from 'lucide-react';
+import { Bell, CalendarPlus, Compass, Download, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -13,7 +13,8 @@ import { useSettings, useToday } from '@/lib/db/hooks';
 import type { Settings } from '@/lib/db/schema';
 import { updateSettings } from '@/lib/db/wellbeing';
 import { buildCalendar, downloadCalendar } from '@/lib/ics';
-import { useInstallPrompt } from '@/lib/install';
+import { InstallSteps } from '@/components/shell/InstallHelp';
+import { useInstallWay } from '@/lib/install';
 import { notificationPermission, requestNotifications } from '@/lib/notify';
 import { applyTheme, readTheme, type ThemeChoice } from '@/lib/theme';
 import { AiKeySection } from './AiKeySection';
@@ -62,7 +63,7 @@ export function SettingsView() {
   const settings = useSettings();
   const toast = useToast();
   const today = useToday();
-  const install = useInstallPrompt();
+  const installWay = useInstallWay();
   const theme = useSyncExternalStore<ThemeChoice>(subscribeTheme, readTheme, () => 'system');
   const [name, setName] = useState(settings.name);
   const [savedName, setSavedName] = useState(settings.name);
@@ -265,23 +266,10 @@ export function SettingsView() {
         </Section>
 
         <Section title="App">
-          <Row
-            title="Install Daylo"
-            hint={
-              install
-                ? 'Opens in its own window and works offline.'
-                : 'Use your browser’s “Install” or “Add to Home Screen” option.'
-            }
-          >
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={!install}
-              onClick={() => void install?.().then((ok) => ok && toast.show('Daylo installed'))}
-            >
-              <Smartphone aria-hidden="true" /> Install
-            </button>
-          </Row>
+          <div className={styles.installRow}>
+            <strong>Install Daylo</strong>
+            {installWay && <InstallSteps way={installWay} />}
+          </div>
           <Row title="Tour" hint="A quick guided look at where everything is.">
             <button
               type="button"

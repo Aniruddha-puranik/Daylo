@@ -15,6 +15,7 @@ import { stepHabit, toggleHabit } from '@/lib/db/wellbeing';
 import { habitCounts, isPlanned, selectToday } from '@/lib/select';
 import { Glance } from './Glance';
 import { thoughtFor } from './thoughts';
+import { InstallCard } from '@/components/shell/InstallHelp';
 import { CheckIn } from './CheckIn';
 import { TodayRail } from './TodayRail';
 import { LATEST_UPDATE, WhatsNew } from './WhatsNew';
@@ -59,6 +60,7 @@ export function TodayView() {
 
         <div className={styles.stack}>
           {settings.onboarded && settings.toured && settings.seenUpdate < LATEST_UPDATE && <WhatsNew />}
+          {settings.onboarded && settings.toured && settings.seenUpdate >= LATEST_UPDATE && <InstallCard />}
           {tasks !== undefined && (
             <Glance today={today} due={view.due} overdue={view.overdue.length} done={view.done} />
           )}

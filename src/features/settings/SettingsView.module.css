@@ -135,3 +135,10 @@
   width: 28px;
   height: 28px;
 }
+
+.installRow {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
