@@ -131,8 +131,8 @@ export async function POST(request: NextRequest) {
           temperature: 0.3,
           // Strict JSON mode is left off (many free models reject it); the reply is parsed and validated below.
           max_tokens: 6000,
-          // Almost every free model thinks before answering; keep it brief so plans arrive in seconds.
-          reasoning: { effort: 'low' },
+          // Almost every free model thinks before answering; a fixed thinking budget keeps plans arriving in seconds.
+          reasoning: { max_tokens: 1024 },
           messages: [
             { role: 'system', content: 'You are a calm, practical day planner. You reply with JSON only.' },
             { role: 'user', content: prompt(plan) },
@@ -188,6 +188,7 @@ export async function POST(request: NextRequest) {
     let next = 0;
     let running = 0;
     let done = false;
+    const pending = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (value: Plan | 'rejected' | null) => {
       if (done) return;
@@ -204,14 +205,23 @@ export async function POST(request: NextRequest) {
       }
       const model = queue[next++] ?? 'openrouter/free';
       running++;
+      pending.add(model);
       void attempt(model).then((value) => {
         running--;
+        pending.delete(model);
         if (value) finish(value);
         else launch();
       });
       timer = setTimeout(launch, HEDGE_MS);
     };
-    deadline.addEventListener('abort', () => finish(null));
+    deadline.addEventListener('abort', () => {
+      // Models still thinking at the time limit: say so, and rest them for a minute.
+      for (const model of pending) {
+        attempts.push(`${model}: no answer within ${BUDGET_MS / 1000}s`);
+        health.record(model, 'slow');
+      }
+      finish(null);
+    });
     launch();
   });
   for (const controller of controllers) controller.abort();
