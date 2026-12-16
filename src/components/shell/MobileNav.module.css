@@ -7,9 +7,9 @@
   height: calc(var(--tabbar) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--glass-line);
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  /* Nearly solid: page text must never read through the tab labels. */
+  background: var(--glass-strong);
+  backdrop-filter: saturate(1.6) blur(22px);
 }
 
 .tab {
@@ -44,11 +44,20 @@
   background: var(--brand);
   color: var(--brand-ink);
   box-shadow: var(--shadow-lg);
-  transition: transform var(--fast) var(--ease);
+  transition:
+    transform 320ms var(--spring),
+    opacity 200ms var(--ease);
 }
 
 .fab:active {
   transform: scale(0.95);
+}
+
+/* Scrolling down: slide below the tab bar so nothing on the page stays covered. */
+.fab[data-tucked] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(100% + var(--tabbar))) scale(0.8);
 }
 
 .fab svg {

@@ -423,7 +423,7 @@
   padding: 8px;
   border-radius: 10px;
   background: var(--glass-strong);
-  backdrop-filter: var(--glass-blur);
+  backdrop-filter: saturate(1.6) blur(22px);
   box-shadow: var(--shadow-lg);
   cursor: auto;
   animation: quick-in 200ms var(--spring) both;

@@ -8,8 +8,7 @@
   padding: 22px 14px 16px;
   border-right: 1px solid var(--glass-line);
   background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: saturate(1.6) blur(22px);
   overflow-y: auto;
 }
 

@@ -13,7 +13,8 @@
   --glass: color-mix(in srgb, #fffdf9 62%, transparent);
   --glass-strong: color-mix(in srgb, #fffdf9 84%, transparent);
   --glass-line: color-mix(in srgb, #ffffff 55%, rgb(24 33 27 / 0.1));
-  --glass-blur: saturate(1.6) blur(22px);
+  /* Frosted surfaces use backdrop-filter: saturate(1.6) blur(22px) written out in full: the CSS build drops a
+     backdrop-filter whose value is a variable. */
   --surface: #fffdf9;
   --surface-2: #f0ede5;
   --surface-3: #e7e3d8;

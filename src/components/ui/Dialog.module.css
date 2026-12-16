@@ -2,8 +2,7 @@
   padding: 0;
   border: 1px solid var(--glass-line);
   background: var(--glass-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: saturate(1.6) blur(22px);
   color: var(--ink);
   box-shadow: var(--shadow-lg);
   max-height: min(88dvh, 760px);

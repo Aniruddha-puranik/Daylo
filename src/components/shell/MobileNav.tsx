@@ -3,7 +3,7 @@
 import { Ellipsis, Hash, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTimer } from '@/components/focus/TimerProvider';
 import { Dialog } from '@/components/ui/Dialog';
 import type { Project } from '@/lib/db/schema';
@@ -19,6 +19,7 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
   const timing = timer.state.status === 'running';
   const extra = [...PLAN_NAV, ...WELLBEING_NAV, REVIEW_NAV, SETTINGS_NAV].filter((item) => !TAB_NAV.includes(item));
   const inMore = extra.some((item) => isActive(pathname, item.href)) || pathname.startsWith('/projects/');
+  const tucked = useTuckOnScroll();
 
   return (
     <>
@@ -28,6 +29,7 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
         onClick={() => palette.open('add')}
         aria-label="New task"
         data-tour="fab"
+        data-tucked={tucked || undefined}
       >
         <Plus aria-hidden="true" />
       </button>
@@ -88,4 +90,24 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
       </Dialog>
     </>
   );
+}
+
+/**
+ * True while the page is being scrolled down, so the floating + slides out of the way of what is underneath; any
+ * scroll up (or reaching the top) brings it back.
+ */
+function useTuckOnScroll(): boolean {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80 || y < last - 6) setTucked(false);
+      else if (y > last + 6) setTucked(true);
+      if (Math.abs(y - last) > 6) last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return tucked;
 }
