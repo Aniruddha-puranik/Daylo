@@ -27,3 +27,7 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/
+
+# Explainer video renders
+scripts/video/out/
+scripts/sounds/out/

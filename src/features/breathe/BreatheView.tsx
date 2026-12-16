@@ -1,18 +1,40 @@
 'use client';
 
-import { CloudRain, Music, Volume2, VolumeX, Waves, Wind, X } from 'lucide-react';
+import {
+  BellRing,
+  CloudRain,
+  Droplets,
+  Flame,
+  MoonStar,
+  Music,
+  Trees,
+  Volume2,
+  VolumeX,
+  Waves,
+  Wind,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Segmented } from '@/components/ui/Segmented';
 import { useToast } from '@/components/ui/Toast';
-import { AmbientPlayer, SOUNDSCAPES, type SoundscapeId } from '@/lib/ambient';
+import { AmbientPlayer, preloadSoundscape, SOUNDSCAPES, type SoundscapeId } from '@/lib/ambient';
 import { BREATHING_PATTERNS, momentAt, roundsFor, SESSION_MINUTES, type BreathingPattern } from '@/lib/breathing';
 import { useSessions, useSettings, useToday } from '@/lib/db/hooks';
 import { logSession } from '@/lib/db/wellbeing';
 import { playBreathCue } from '@/lib/sound';
 import styles from './BreatheView.module.css';
 
-const SOUND_ICONS = { pad: Music, rain: CloudRain, waves: Waves } as const;
+const SOUND_ICONS = {
+  pad: Music,
+  rain: CloudRain,
+  waves: Waves,
+  forest: Trees,
+  stream: Droplets,
+  fire: Flame,
+  night: MoonStar,
+  bowls: BellRing,
+} as const;
 
 type Session = { pattern: BreathingPattern; rounds: number; startedAt: number };
 
@@ -85,7 +107,10 @@ export function BreatheView() {
                       type="button"
                       className={`chip ${styles.sound}`}
                       aria-pressed={soundscape === item.id}
-                      onClick={() => setSoundscape(item.id)}
+                      onClick={() => {
+                        setSoundscape(item.id);
+                        void preloadSoundscape(item.id);
+                      }}
                       title={item.description}
                     >
                       <Icon aria-hidden="true" /> {item.name}

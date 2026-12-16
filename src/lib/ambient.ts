@@ -1,25 +1,35 @@
 /**
- * Relaxing soundscapes synthesized with Web Audio: no audio files to download or license,
- * seamless looping, and nothing plays until the user presses play.
+ * Relaxing soundscapes. Each one is a seamless loop synthesized from scratch by scripts/sounds/make_sounds.py (no
+ * recordings to license), fetched only when first chosen and cached for offline use by the service worker.
+ *
+ * Every file holds its loop plus the loop's first few seconds again. Copies are started one loop length apart and
+ * crossfaded over that repeated stretch, so the two copies play identical audio while they overlap: no seam, even
+ * though MP3 adds a little padding. If a file cannot be loaded (offline before it was ever played), a gentle pad is
+ * synthesized live instead.
  */
+import soundFiles from './sound-files.json';
 
-export type SoundscapeId = 'pad' | 'rain' | 'waves';
+export type SoundscapeId = 'pad' | 'rain' | 'waves' | 'forest' | 'stream' | 'fire' | 'night' | 'bowls';
 
 export const SOUNDSCAPES: { id: SoundscapeId; name: string; description: string }[] = [
   { id: 'pad', name: 'Calm drift', description: 'Warm, slowly shifting chords' },
-  { id: 'rain', name: 'Soft rain', description: 'Gentle rainfall on a window' },
-  { id: 'waves', name: 'Ocean waves', description: 'Slow swells rolling in' },
+  { id: 'rain', name: 'Soft rain', description: 'Rain on a window, and a dripping gutter' },
+  { id: 'waves', name: 'Ocean waves', description: 'Waves rolling in and drawing back over sand' },
+  { id: 'forest', name: 'Forest', description: 'Birdsong and wind in the leaves' },
+  { id: 'stream', name: 'Stream', description: 'Water bubbling over stones' },
+  { id: 'fire', name: 'Fireplace', description: 'A crackling log fire' },
+  { id: 'night', name: 'Summer night', description: 'Crickets, a light breeze and a far-off owl' },
+  { id: 'bowls', name: 'Singing bowls', description: 'Bowls ringing out in a quiet hall' },
 ];
+
+type LoopFile = { file: string; loop: number };
+const FILES = soundFiles.ambient as Record<SoundscapeId, LoopFile>;
+/** Seconds of each file repeated after its loop, used for the crossfade. */
+const TAIL = soundFiles.tail;
+/** How far ahead copies are scheduled: over a minute, so background-tab timer throttling never leaves a gap. */
+const SCHEDULE_AHEAD = 75;
 
 const FADE_SECONDS = 2;
-const NOISE_SECONDS = 4;
-
-/** Two chords the pad drifts between (A major 9 and F♯ minor 9), voiced low and open. */
-const PAD_CHORDS = [
-  [110, 164.81, 246.94, 277.18, 329.63],
-  [92.5, 138.59, 220, 277.18, 329.63],
-];
-const CHORD_SECONDS = 14;
 
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -32,44 +42,31 @@ export function isAmbientSupported(): boolean {
   return Boolean(audioContextClass());
 }
 
-/** A looping buffer of pink ("rain") or brown ("waves") noise. */
-function noiseBuffer(context: AudioContext, color: 'pink' | 'brown'): AudioBuffer {
-  const length = context.sampleRate * NOISE_SECONDS;
-  const buffer = context.createBuffer(2, length, context.sampleRate);
-  for (let channel = 0; channel < 2; channel += 1) {
-    const data = buffer.getChannelData(channel);
-    // prettier-ignore
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-    for (let i = 0; i < length; i += 1) {
-      const white = Math.random() * 2 - 1;
-      if (color === 'brown') {
-        last = (last + 0.02 * white) / 1.02;
-        data[i] = last * 3.5;
-      } else {
-        // Paul Kellet's pink noise filter.
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.969 * b2 + white * 0.153852;
-        b3 = 0.8665 * b3 + white * 0.3104856;
-        b4 = 0.55 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.016898;
-        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-        b6 = white * 0.115926;
-      }
-    }
+const downloads = new Map<SoundscapeId, Promise<ArrayBuffer | null>>();
+
+/** Starts downloading a soundscape (for example when it is picked), so it is ready when the session begins. */
+export function preloadSoundscape(id: SoundscapeId): Promise<ArrayBuffer | null> {
+  let download = downloads.get(id);
+  if (!download) {
+    download = fetch(FILES[id].file)
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .catch(() => null);
+    downloads.set(id, download);
+    // A failed download may succeed later (back online), so it is not remembered.
+    void download.then((bytes) => bytes || downloads.delete(id));
   }
-  return buffer;
+  return download;
 }
 
-/** Slow sine LFO that moves `target` around its current value by ±depth. */
-function addLfo(context: AudioContext, target: AudioParam, rate: number, depth: number): OscillatorNode {
-  const lfo = context.createOscillator();
-  const amount = context.createGain();
-  lfo.frequency.value = rate;
-  amount.gain.value = depth;
-  lfo.connect(amount).connect(target);
-  lfo.start();
-  return lfo;
+async function loadBuffer(context: AudioContext, id: SoundscapeId): Promise<AudioBuffer | null> {
+  const bytes = await preloadSoundscape(id);
+  if (!bytes) return null;
+  try {
+    // decodeAudioData takes ownership of the bytes, so it gets a copy.
+    return await context.decodeAudioData(bytes.slice(0));
+  } catch {
+    return null;
+  }
 }
 
 export class AmbientPlayer {
@@ -97,17 +94,19 @@ export class AmbientPlayer {
     }
     // Stopped, disposed or replaced while we waited: do nothing.
     if (generation !== this.generation || this.context !== context) return;
+    this.current = id;
+
+    const buffer = await loadBuffer(context, id);
+    if (generation !== this.generation || this.context !== context) return;
 
     const master = context.createGain();
     master.gain.setValueAtTime(0, context.currentTime);
     master.gain.linearRampToValueAtTime(this.volume, context.currentTime + FADE_SECONDS);
     master.connect(context.destination);
     this.master = master;
-    this.current = id;
 
-    if (id === 'pad') this.buildPad(context, master);
-    else if (id === 'rain') this.buildRain(context, master);
-    else this.buildWaves(context, master);
+    if (buffer) this.loop(context, master, buffer, FILES[id].loop);
+    else this.buildFallbackPad(context, master);
   }
 
   setVolume(volume: number): void {
@@ -154,7 +153,42 @@ export class AmbientPlayer {
     this.master = null;
   }
 
-  private buildPad(context: AudioContext, output: GainNode): void {
+  /** Plays copies of the file one loop apart, each fading in and out across the repeated tail. */
+  private loop(context: AudioContext, output: GainNode, buffer: AudioBuffer, loopSeconds: number): void {
+    const tail = Math.min(TAIL, Math.max(0, buffer.duration - loopSeconds));
+    let next = context.currentTime + 0.05;
+    let first = true;
+    const queue = () => {
+      while (next < context.currentTime + SCHEDULE_AHEAD) {
+        const at = next;
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = buffer;
+        source.connect(gain).connect(output);
+        if (first || tail === 0) gain.gain.setValueAtTime(1, at);
+        else {
+          gain.gain.setValueAtTime(0, at);
+          gain.gain.linearRampToValueAtTime(1, at + tail);
+        }
+        gain.gain.setValueAtTime(1, at + loopSeconds);
+        if (tail > 0) gain.gain.linearRampToValueAtTime(0, at + loopSeconds + tail);
+        source.start(at);
+        source.stop(at + loopSeconds + tail + 0.05);
+        source.onended = () => {
+          this.sources = this.sources.filter((item) => item !== source);
+          gain.disconnect();
+        };
+        this.sources.push(source);
+        first = false;
+        next += loopSeconds;
+      }
+    };
+    queue();
+    this.timers.push(window.setInterval(queue, 5000));
+  }
+
+  /** Offline and never downloaded: two soft detuned chords, synthesized live. */
+  private buildFallbackPad(context: AudioContext, output: GainNode): void {
     const filter = context.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 900;
@@ -162,11 +196,8 @@ export class AmbientPlayer {
     const level = context.createGain();
     level.gain.value = 0.11;
     filter.connect(level).connect(output);
-    this.sources.push(addLfo(context, filter.frequency, 0.05, 350));
-
-    // Two slightly detuned voices per note give a soft chorus.
-    const voices = PAD_CHORDS[0]!.flatMap((frequency) =>
-      [-4, 4].map((detune) => {
+    for (const frequency of [110, 164.81, 246.94, 277.18, 329.63]) {
+      for (const detune of [-4, 4]) {
         const oscillator = context.createOscillator();
         oscillator.type = 'triangle';
         oscillator.frequency.value = frequency;
@@ -174,55 +205,7 @@ export class AmbientPlayer {
         oscillator.connect(filter);
         oscillator.start();
         this.sources.push(oscillator);
-        return oscillator;
-      }),
-    );
-
-    let chord = 0;
-    const id = window.setInterval(() => {
-      chord = (chord + 1) % PAD_CHORDS.length;
-      const glideEnd = context.currentTime + 5;
-      voices.forEach((oscillator, index) => {
-        const target = PAD_CHORDS[chord]![Math.floor(index / 2)]!;
-        oscillator.frequency.setValueAtTime(oscillator.frequency.value, context.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(target, glideEnd);
-      });
-    }, CHORD_SECONDS * 1000);
-    this.timers.push(id);
-  }
-
-  private buildRain(context: AudioContext, output: GainNode): void {
-    const source = context.createBufferSource();
-    source.buffer = noiseBuffer(context, 'pink');
-    source.loop = true;
-    const highpass = context.createBiquadFilter();
-    highpass.type = 'highpass';
-    highpass.frequency.value = 450;
-    const lowpass = context.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 5200;
-    const level = context.createGain();
-    level.gain.value = 0.55;
-    source.connect(highpass).connect(lowpass).connect(level).connect(output);
-    // Rain drifts slightly heavier and lighter.
-    this.sources.push(addLfo(context, level.gain, 0.07, 0.12), addLfo(context, lowpass.frequency, 0.03, 900));
-    source.start();
-    this.sources.push(source);
-  }
-
-  private buildWaves(context: AudioContext, output: GainNode): void {
-    const source = context.createBufferSource();
-    source.buffer = noiseBuffer(context, 'brown');
-    source.loop = true;
-    const lowpass = context.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 700;
-    const swell = context.createGain();
-    swell.gain.value = 0.45;
-    source.connect(lowpass).connect(swell).connect(output);
-    // One wave roughly every eight seconds: volume and brightness rise and fall together.
-    this.sources.push(addLfo(context, swell.gain, 0.125, 0.35), addLfo(context, lowpass.frequency, 0.125, 450));
-    source.start();
-    this.sources.push(source);
+      }
+    }
   }
 }

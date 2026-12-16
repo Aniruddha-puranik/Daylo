@@ -2,13 +2,18 @@
 
 import {
   ArrowLeft,
+  BellRing,
   CloudRain,
+  Droplets,
+  Flame,
   Mic,
   MicOff,
+  MoonStar,
   Music,
   Pause,
   Play,
   RotateCcw,
+  Trees,
   Volume2,
   VolumeX,
   Waves,
@@ -22,7 +27,7 @@ import { MeditationArt, PALETTES } from '@/components/art/MeditationArt';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Segmented } from '@/components/ui/Segmented';
 import { Switch } from '@/components/ui/Switch';
-import { AmbientPlayer, SOUNDSCAPES, type SoundscapeId } from '@/lib/ambient';
+import { AmbientPlayer, preloadSoundscape, SOUNDSCAPES, type SoundscapeId } from '@/lib/ambient';
 import { formatClock } from '@/lib/timer';
 import { logSession } from '@/lib/db/wellbeing';
 import {
@@ -38,7 +43,16 @@ import { clipSeconds, Narrator } from '@/lib/narrator';
 import { readVoicePrefs, saveVoicePrefs } from '@/lib/voice';
 import styles from './MeditationView.module.css';
 
-const SOUND_ICONS = { pad: Music, rain: CloudRain, waves: Waves } as const;
+const SOUND_ICONS = {
+  pad: Music,
+  rain: CloudRain,
+  waves: Waves,
+  forest: Trees,
+  stream: Droplets,
+  fire: Flame,
+  night: MoonStar,
+  bowls: BellRing,
+} as const;
 const AMBIENT_VOLUME = 0.45;
 const DUCKED_VOLUME = 0.18;
 
@@ -145,7 +159,10 @@ function Details({ meditation, onBegin }: { meditation: Meditation; onBegin: (se
                   type="button"
                   className={`chip ${styles.chip}`}
                   aria-pressed={soundscape === item.id}
-                  onClick={() => setSoundscape(item.id)}
+                  onClick={() => {
+                    setSoundscape(item.id);
+                    void preloadSoundscape(item.id);
+                  }}
                   title={item.description}
                 >
                   <Icon aria-hidden="true" /> {item.name}

@@ -1,0 +1,45 @@
+{
+  "tail": 3.0,
+  "ambient": {
+    "pad": {
+      "file": "/sounds/pad.mp3",
+      "loop": 48.0
+    },
+    "rain": {
+      "file": "/sounds/rain.mp3",
+      "loop": 40.0
+    },
+    "waves": {
+      "file": "/sounds/waves.mp3",
+      "loop": 60.0
+    },
+    "forest": {
+      "file": "/sounds/forest.mp3",
+      "loop": 60.0
+    },
+    "stream": {
+      "file": "/sounds/stream.mp3",
+      "loop": 40.0
+    },
+    "fire": {
+      "file": "/sounds/fire.mp3",
+      "loop": 40.0
+    },
+    "night": {
+      "file": "/sounds/night.mp3",
+      "loop": 48.0
+    },
+    "bowls": {
+      "file": "/sounds/bowls.mp3",
+      "loop": 64.0
+    }
+  },
+  "ui": {
+    "chime": "/sounds/ui/chime.mp3",
+    "tick": "/sounds/ui/tick.mp3",
+    "notify": "/sounds/ui/notify.mp3",
+    "bowl": "/sounds/ui/bowl.mp3",
+    "breath-in": "/sounds/ui/breath-in.mp3",
+    "breath-out": "/sounds/ui/breath-out.mp3"
+  }
+}

@@ -1,10 +1,10 @@
 /*
  * Daylo service worker: makes the app open offline and delivers reminder notifications.
  * - Pages and app data requests: network first, falling back to the last copy seen.
- * - Hashed build assets (/_next/static) and narration clips (/voice, named by a hash of their text): cache first.
+ * - Hashed build assets (/_next/static), narration clips (/voice, named by a hash of their text) and sounds: cache first.
  * - /api is never cached.
  */
-const VERSION = 'daylo-v2-3';
+const VERSION = 'daylo-v2-4';
 const SHELL = [
   '/',
   '/upcoming',
@@ -16,6 +16,13 @@ const SHELL = [
   '/habits',
   '/review',
   '/settings',
+  // Short UI sounds (chime, tick, reminder, bowl, breathing cues): small, so they work offline from the start.
+  '/sounds/ui/chime.mp3',
+  '/sounds/ui/tick.mp3',
+  '/sounds/ui/notify.mp3',
+  '/sounds/ui/bowl.mp3',
+  '/sounds/ui/breath-in.mp3',
+  '/sounds/ui/breath-out.mp3',
 ];
 
 self.addEventListener('install', (event) => {
@@ -67,6 +74,7 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/voice/') ||
+    url.pathname.startsWith('/sounds/') ||
     url.pathname.startsWith('/icon') ||
     url.pathname === '/apple-icon'
   ) {

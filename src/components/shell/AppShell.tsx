@@ -15,6 +15,7 @@ import { Ambient } from './Ambient';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { Tour } from './Tour';
+import { warmSounds } from '@/lib/sound';
 import { useReminders } from './useReminders';
 import styles from './AppShell.module.css';
 
@@ -33,6 +34,8 @@ function Frame({ children }: { children: React.ReactNode }) {
       if (imported > 0) toast.show(`Welcome back. ${imported} tasks were brought over from Daylo 1.`);
     });
     void purgeDeleted();
+    // Fetch the small UI sounds once the page has settled, so the first chime plays without a delay.
+    const warm = window.setTimeout(warmSounds, 4000);
 
     // Follow the system theme live when the user has not picked one.
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -53,7 +56,10 @@ function Frame({ children }: { children: React.ReactNode }) {
           .then(() => window.location.reload());
       });
     }
-    return () => media.removeEventListener('change', onChange);
+    return () => {
+      window.clearTimeout(warm);
+      media.removeEventListener('change', onChange);
+    };
   }, [toast]);
 
   return (

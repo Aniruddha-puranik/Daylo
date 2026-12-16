@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { formatTime, minutesOfDay, todayISO } from '@/lib/dates';
 import type { Settings, Task } from '@/lib/db/schema';
 import { notify } from '@/lib/notify';
+import { playNotify } from '@/lib/sound';
 
 const SENT_KEY = 'daylo-reminded';
 
@@ -40,11 +41,14 @@ export function useReminders(tasks: Task[] | undefined, settings: Settings) {
         void notify(task.title, `Due at ${formatTime(task.dueTime!, settings.hour12)}`, task.id);
         sent.push(`${task.id}@${today}T${task.dueTime}`);
       }
-      if (fresh.length) localStorage.setItem(SENT_KEY, JSON.stringify(sent.slice(-200)));
+      if (fresh.length) {
+        localStorage.setItem(SENT_KEY, JSON.stringify(sent.slice(-200)));
+        if (settings.sounds) playNotify();
+      }
     }
 
     check();
     const id = window.setInterval(check, 30_000);
     return () => window.clearInterval(id);
-  }, [tasks, settings.reminders, settings.reminderLead, settings.hour12]);
+  }, [tasks, settings.reminders, settings.reminderLead, settings.hour12, settings.sounds]);
 }
