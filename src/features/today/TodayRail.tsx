@@ -2,61 +2,18 @@
 
 import { CalendarClock } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
-import { addDays, formatDay, formatTime, minutesOfDay, nowTime, weekDays } from '@/lib/dates';
+import { addDays, formatDay, formatTime, minutesOfDay, weekDays } from '@/lib/dates';
+import { DEFAULT_BLOCK_MINUTES, layoutLanes, MIN_BLOCK_MINUTES, useNowMinutes } from '@/lib/timeline';
 import type { Settings, Task } from '@/lib/db/schema';
 import styles from './TodayRail.module.css';
 
 /** Height of one minute on the timeline, in pixels (48px an hour). */
 const PX = 0.8;
-const DEFAULT_MINUTES = 30;
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
 
-/**
- * Gives each timed item a lane so overlapping ones sit side by side. Items are sorted by start time; a group is a run
- * of items that overlap one another, and every item in a group shares the group's lane count.
- */
-export function layoutLanes(items: { start: number; minutes: number }[]): { lane: number; of: number }[] {
-  const result: { lane: number; of: number }[] = [];
-  let group: number[] = [];
-  let laneEnds: number[] = [];
-  let groupEnd = -Infinity;
-  const close = () => {
-    for (const index of group) result[index]!.of = laneEnds.length;
-    group = [];
-    laneEnds = [];
-  };
-  items.forEach((item, index) => {
-    const end = item.start + Math.max(item.minutes, 18);
-    if (item.start >= groupEnd) close();
-    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= item.start);
-    if (lane === -1) lane = laneEnds.push(end) - 1;
-    else laneEnds[lane] = end;
-    result[index] = { lane, of: 1 };
-    group.push(index);
-    groupEnd = Math.max(groupEnd, end);
-  });
-  close();
-  return result;
-}
-
 const isOpen = (task: Task) => task.deletedAt === null && task.completedAt === null;
-
-/** Re-renders every minute so the "now" line moves. */
-function useNowMinutes(): number | null {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(minutesOfDay(nowTime()));
-    const first = window.setTimeout(tick, 0);
-    const timer = window.setInterval(tick, 60_000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
-    };
-  }, []);
-  return now;
-}
 
 /**
  * The right-hand column on wide screens: the week at a glance, today's timed tasks on an hour-by-hour timeline with
@@ -77,7 +34,7 @@ export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: st
     () =>
       tasks
         .filter((task) => task.deletedAt === null && task.dueDate === today && task.dueTime)
-        .map((task) => ({ task, start: minutesOfDay(task.dueTime!), minutes: task.estimate ?? DEFAULT_MINUTES }))
+        .map((task) => ({ task, start: minutesOfDay(task.dueTime!), minutes: task.estimate ?? DEFAULT_BLOCK_MINUTES }))
         .sort((a, b) => a.start - b.start || b.minutes - a.minutes),
     [tasks, today],
   );
@@ -157,7 +114,7 @@ export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: st
               data-short={minutes < 30 || undefined}
               style={{
                 top: (start - from) * PX,
-                height: Math.max(minutes, 18) * PX,
+                height: Math.max(minutes, MIN_BLOCK_MINUTES) * PX,
                 // Tasks that overlap in time sit side by side, like a calendar.
                 left: `calc(4px + (100% - 6px) * ${lanes[index]!.lane / lanes[index]!.of})`,
                 width: `calc((100% - 6px) / ${lanes[index]!.of} - 2px)`,

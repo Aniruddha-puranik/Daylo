@@ -27,7 +27,7 @@ export const LAPTOP_TOUR: TourStep[] = [
   },
   {
     title: 'Your day and your week',
-    body: 'Today shows what is due and overdue, with Plan my day to lay it out as time blocks. Upcoming is the week ahead; Inbox keeps tasks without a date.',
+    body: 'Today shows what is due and overdue, with Plan my day to lay it out as time blocks. Upcoming is the week ahead, Calendar lets you drag tasks onto times, and Inbox keeps tasks without a date.',
     targets: ['plan'],
   },
   {

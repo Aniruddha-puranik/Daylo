@@ -1,4 +1,4 @@
-import { layoutLanes } from '@/features/today/TodayRail';
+import { layoutLanes, snapMinutes } from '@/lib/timeline';
 
 describe('timeline lanes', () => {
   it('keeps separate tasks full width', () => {
@@ -27,5 +27,15 @@ describe('timeline lanes', () => {
       { lane: 1, of: 2 },
       { lane: 0, of: 1 },
     ]);
+  });
+});
+
+describe('snapping', () => {
+  it('rounds to quarter hours and stays inside the day', () => {
+    expect(snapMinutes(607)).toBe(600);
+    expect(snapMinutes(608)).toBe(615);
+    expect(snapMinutes(-40)).toBe(0);
+    expect(snapMinutes(24 * 60 + 30)).toBe(24 * 60 - 15);
+    expect(snapMinutes(44, 30)).toBe(30);
   });
 });

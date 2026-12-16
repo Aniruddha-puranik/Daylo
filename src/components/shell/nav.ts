@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CalendarRange,
   ChartColumn,
   Flower2,
   Inbox,
@@ -16,6 +17,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; count?: '
 export const PLAN_NAV: NavItem[] = [
   { href: '/', label: 'Today', icon: Sun, count: 'today' },
   { href: '/upcoming', label: 'Upcoming', icon: CalendarDays },
+  { href: '/calendar', label: 'Calendar', icon: CalendarRange },
   { href: '/inbox', label: 'Inbox', icon: Inbox, count: 'inbox' },
 ];
 
