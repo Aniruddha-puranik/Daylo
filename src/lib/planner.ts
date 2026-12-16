@@ -125,7 +125,17 @@ export function sanitizePlan(raw: z.infer<typeof planSchema>, request: PlanReque
       }
       return true;
     })
-    .sort((a, b) => minutesOfDay(a.start) - minutesOfDay(b.start));
+    .sort((a, b) => minutesOfDay(a.start) - minutesOfDay(b.start))
+    // Models sometimes overlap blocks: slide each one to just after the block before it, or drop it if it no
+    // longer fits before the end of the window.
+    .reduce<typeof raw.blocks>((kept, block) => {
+      const previous = kept.at(-1);
+      const free = previous ? minutesOfDay(previous.start) + previous.minutes : -Infinity;
+      const start = Math.max(minutesOfDay(block.start), free);
+      if (start + block.minutes > to + 15) return kept;
+      kept.push(start === minutesOfDay(block.start) ? block : { ...block, start: timeFromMinutes(start) });
+      return kept;
+    }, []);
   const placed = new Set(blocks.map((block) => block.taskId));
   return {
     summary: raw.summary,

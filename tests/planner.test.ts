@@ -72,6 +72,28 @@ describe('local planner', () => {
     ]);
     expect(plan.unplaced).toEqual(['Task b']);
   });
+
+  it('slides overlapping AI blocks after the one before, and drops what no longer fits', () => {
+    const plan = sanitizePlan(
+      {
+        summary: 'ok',
+        blocks: [
+          { taskId: null, title: 'Study', start: '09:00', minutes: 90 },
+          { taskId: null, title: 'Water', start: '10:05', minutes: 5 },
+          { taskId: null, title: 'Study', start: '10:15', minutes: 30 },
+          { taskId: null, title: 'Long', start: '17:00', minutes: 60 },
+          { taskId: null, title: 'Squeezed out', start: '17:30', minutes: 60 },
+        ],
+      },
+      request([], '09:00', '18:00'),
+    );
+    expect(plan.blocks.map((block) => `${block.start} ${block.title}`)).toEqual([
+      '09:00 Study',
+      '10:30 Water',
+      '10:35 Study',
+      '17:00 Long',
+    ]);
+  });
 });
 
 describe('/api/plan', () => {
