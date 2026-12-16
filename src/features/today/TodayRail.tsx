@@ -2,7 +2,7 @@
 
 import { CalendarClock } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTaskDetail } from '@/components/tasks/TaskDetailProvider';
 import { addDays, formatDay, formatTime, minutesOfDay, weekDays } from '@/lib/dates';
 import { DEFAULT_BLOCK_MINUTES, layoutLanes, MIN_BLOCK_MINUTES, useNowMinutes } from '@/lib/timeline';
@@ -22,6 +22,7 @@ const isOpen = (task: Task) => task.deletedAt === null && task.completedAt === n
 export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: string; settings: Settings }) {
   const detail = useTaskDetail();
   const now = useNowMinutes();
+  const scroller = useRef<HTMLDivElement>(null);
 
   const week = useMemo(() => {
     const counts = new Map<string, number>();
@@ -44,6 +45,15 @@ export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: st
   const from = Math.floor(Math.min(8 * 60, ...timed.map((item) => item.start)) / 60) * 60;
   const to = Math.ceil(Math.max(21 * 60, ...timed.map((item) => item.start + item.minutes)) / 60) * 60;
   const hours = Array.from({ length: (to - from) / 60 + 1 }, (_, index) => from + index * 60);
+
+  // Open the hours at an hour before now (or the first task, if there is no "now" in range yet), once.
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element || now === null || element.dataset.scrolled) return;
+    element.dataset.scrolled = '1';
+    const target = now >= from && now <= to ? now - 60 : (timed[0]?.start ?? from) - 30;
+    element.scrollTop = Math.max(0, (target - from) * PX);
+  }, [now, from, to, timed]);
 
   const coming = useMemo(
     () =>
@@ -86,7 +96,7 @@ export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: st
         </ol>
       </section>
 
-      <section className={`card ${styles.panel}`}>
+      <section className={`card ${styles.panel} ${styles.schedule}`}>
         <div className={styles.head}>
           <span className="eyebrow">Today’s schedule</span>
           <span className="eyebrow tabular">{timed.length}</span>
@@ -97,37 +107,40 @@ export function TodayRail({ tasks, today, settings }: { tasks: Task[]; today: st
             Give a task a time, or use Plan my day, and it shows up here.
           </p>
         )}
-        <div className={styles.timeline} style={{ height: (to - from) * PX }}>
-          {hours.map((minute) => (
-            <div key={minute} className={styles.hour} style={{ top: (minute - from) * PX }}>
-              <span className="tabular">
-                {formatTime(`${String(minute / 60).padStart(2, '0')}:00`, settings.hour12)}
-              </span>
-            </div>
-          ))}
-          {timed.map(({ task, start, minutes }, index) => (
-            <button
-              key={task.id}
-              type="button"
-              className={styles.block}
-              data-done={task.completedAt !== null || undefined}
-              data-short={minutes < 30 || undefined}
-              style={{
-                top: (start - from) * PX,
-                height: Math.max(minutes, MIN_BLOCK_MINUTES) * PX,
-                // Tasks that overlap in time sit side by side, like a calendar.
-                left: `calc(4px + (100% - 6px) * ${lanes[index]!.lane / lanes[index]!.of})`,
-                width: `calc((100% - 6px) / ${lanes[index]!.of} - 2px)`,
-              }}
-              onClick={() => detail.open(task.id)}
-            >
-              <span className={styles.blockTitle}>{task.title}</span>
-              <span className={`tabular ${styles.blockTime}`}>{formatTime(task.dueTime!, settings.hour12)}</span>
-            </button>
-          ))}
-          {now !== null && now >= from && now <= to && (
-            <div className={styles.now} style={{ top: (now - from) * PX }} aria-label="Now" />
-          )}
+        {/* Only the hours scroll, so the column always fits the window without a second scrollbar. */}
+        <div ref={scroller} className={styles.scroll}>
+          <div className={styles.timeline} style={{ height: (to - from) * PX }}>
+            {hours.map((minute) => (
+              <div key={minute} className={styles.hour} style={{ top: (minute - from) * PX }}>
+                <span className="tabular">
+                  {formatTime(`${String(minute / 60).padStart(2, '0')}:00`, settings.hour12)}
+                </span>
+              </div>
+            ))}
+            {timed.map(({ task, start, minutes }, index) => (
+              <button
+                key={task.id}
+                type="button"
+                className={styles.block}
+                data-done={task.completedAt !== null || undefined}
+                data-short={minutes < 30 || undefined}
+                style={{
+                  top: (start - from) * PX,
+                  height: Math.max(minutes, MIN_BLOCK_MINUTES) * PX,
+                  // Tasks that overlap in time sit side by side, like a calendar.
+                  left: `calc(4px + (100% - 6px) * ${lanes[index]!.lane / lanes[index]!.of})`,
+                  width: `calc((100% - 6px) / ${lanes[index]!.of} - 2px)`,
+                }}
+                onClick={() => detail.open(task.id)}
+              >
+                <span className={styles.blockTitle}>{task.title}</span>
+                <span className={`tabular ${styles.blockTime}`}>{formatTime(task.dueTime!, settings.hour12)}</span>
+              </button>
+            ))}
+            {now !== null && now >= from && now <= to && (
+              <div className={styles.now} style={{ top: (now - from) * PX }} aria-label="Now" />
+            )}
+          </div>
         </div>
       </section>
 

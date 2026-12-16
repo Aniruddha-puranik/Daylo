@@ -22,7 +22,7 @@
   }
 
   .layout > aside {
-    display: grid;
+    display: flex;
   }
 }
 

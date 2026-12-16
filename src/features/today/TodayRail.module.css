@@ -1,12 +1,43 @@
 .rail {
   position: sticky;
-  top: 24px;
-  display: grid;
+  /* Same as the page's top padding, so the column stays put as the page scrolls. */
+  top: 56px;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-content: start;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 80px);
+  /* Very short windows: the column can still move, but never shows a second scrollbar. */
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar,
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rail > section {
+  flex: none;
+}
+
+/* The schedule takes whatever height is left; its hours scroll inside it. */
+.rail > .schedule {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 10px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Soft fades at the top and bottom hint that there is more to scroll. */
+  mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
 }
 
 .panel {
