@@ -5,7 +5,8 @@ weekly review. Everything is stored on your device. No account, works offline, i
 
 ## Features
 
-- **Today, Upcoming, Inbox, Projects.** Due dates, times, repeats, priorities and time estimates.
+- **Today, Upcoming, Inbox, Projects.** Due dates, times, repeats, priorities, time estimates, steps (subtasks)
+  and notes. On wide screens Today adds a column with the week, an hour-by-hour schedule and the days ahead.
 - **Quick add in plain language.** `Call Sam tomorrow 4pm #work !1 ~20m` or `Standup every weekday 9:30am`.
   Press <kbd>N</kbd> anywhere to add, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> to search and jump.
 - **Plan my day.** Lays today's tasks out as time blocks you approve before anything changes. Works on the device;
@@ -15,9 +16,14 @@ weekly review. Everything is stored on your device. No account, works offline, i
 - **Meditate.** Twelve guided sessions (beginners, stress, focus, sleep, kindness, morning) from 3 to 30 minutes,
   with recorded narration, captions, background sound and an unguided timer.
 - **Breathe.** Three guided patterns with synthesized ambient sound (no audio files).
-- **Habits.** Planned weekdays, streaks that skip rest days, a check-off strip on Today.
-- **Weekly review.** Tasks done, focus time, habit consistency, and overdue work to carry over.
-- **Reminders** for timed tasks while Daylo is open, **export / import**, light and dark themes.
+- **Calendar.** Day and week views: drag tasks onto a time, drag a block's edge to resize it, drop one on the tray
+  to unschedule it, or click an empty slot to add a task there. On touch, press and hold to pick a task up.
+- **Habits.** Planned weekdays, streaks that skip rest days, a check-off strip on Today, and counted goals such as
+  8 glasses of water, tapped one at a time.
+- **Daily check-in.** Mood, energy and a journal line on Today; Review shows how the week felt.
+- **Weekly review.** Tasks done, focus time, habit consistency, mood and energy, and overdue work to carry over.
+- **Reminders** for timed tasks while Daylo is open, plus a calendar export (.ics with alerts) so your calendar app
+  reminds you when it is closed. **Export / import**, light and dark themes, a time-of-day background glow.
 - **Daylo 1 users** have their tasks, habits and focus history brought over automatically on first launch.
 
 ## Getting started

@@ -4,8 +4,19 @@
  * - Hashed build assets (/_next/static) and narration clips (/voice, named by a hash of their text): cache first.
  * - /api is never cached.
  */
-const VERSION = 'daylo-v2-2';
-const SHELL = ['/', '/upcoming', '/inbox', '/focus', '/meditate', '/breathe', '/habits', '/review', '/settings'];
+const VERSION = 'daylo-v2-3';
+const SHELL = [
+  '/',
+  '/upcoming',
+  '/calendar',
+  '/inbox',
+  '/focus',
+  '/meditate',
+  '/breathe',
+  '/habits',
+  '/review',
+  '/settings',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
