@@ -59,6 +59,10 @@ function Planner({ onClose }: { onClose: () => void }) {
     return [...view.overdue, ...view.due, ...inbox].slice(0, 40);
   }, [tasks, today]);
 
+  // With AI on, a note alone ("2 hours of study, water reminders") is enough to plan from.
+  const fromNote = useAi && note.trim().length > 0;
+  const canPlan = candidates.length > 0 || fromNote;
+
   async function suggest() {
     setStatus({ kind: 'loading' });
     setSkipped(new Set());
@@ -97,6 +101,8 @@ function Planner({ onClose }: { onClose: () => void }) {
     } catch (cause) {
       if (cause instanceof Error && cause.message === 'offline') notice = FALLBACK_NOTICE.offline;
     }
+    // Planning from a note alone needs the AI; there is nothing for the on-device planner to lay out.
+    if (request.tasks.length === 0) notice = `${notice} Your note needs the AI, so try again in a moment.`;
     setStatus({ kind: 'ready', plan: localPlan(request), notice });
   }
 
@@ -190,8 +196,10 @@ function Planner({ onClose }: { onClose: () => void }) {
     >
       {late && <p className={styles.late}>It is late, so this plans tomorrow from 9 AM. Get some rest.</p>}
       <p className="muted">
-        Daylo will lay out {candidates.length} {candidates.length === 1 ? 'task' : 'tasks'} from today, overdue and your
-        inbox as time blocks. Nothing changes until you apply it.
+        {candidates.length > 0
+          ? `Daylo will lay out ${candidates.length} ${candidates.length === 1 ? 'task' : 'tasks'} from today, overdue and your inbox as time blocks.`
+          : 'No tasks yet? Describe your day below, like study time, workouts or reminders, and the AI will build it.'}{' '}
+        Nothing changes until you apply it.
       </p>
       <label className="field">
         <span>Plan until</span>
@@ -223,11 +231,7 @@ function Planner({ onClose }: { onClose: () => void }) {
         </span>
       </label>
       <div className={styles.actions}>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={status.kind === 'loading' || candidates.length === 0}
-        >
+        <button type="submit" className="btn btn-primary" disabled={status.kind === 'loading' || !canPlan}>
           {status.kind === 'loading' ? (
             <>
               <LoaderCircle className={styles.spin} aria-hidden="true" /> Planning…
@@ -239,7 +243,13 @@ function Planner({ onClose }: { onClose: () => void }) {
           )}
         </button>
       </div>
-      {candidates.length === 0 && <p className="hint">Add a few tasks first, then come back to plan them.</p>}
+      {!canPlan && (
+        <p className="hint">
+          {useAi
+            ? 'Add a few tasks, or write what you want to fit into your day above.'
+            : 'Add a few tasks first, or turn on Use AI to plan from a note.'}
+        </p>
+      )}
     </form>
   );
 }
