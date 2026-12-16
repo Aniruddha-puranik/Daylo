@@ -21,6 +21,13 @@
   display: none;
 }
 
+/* Pages that bring a side column (Today) get a wider canvas on big screens. */
+@media (min-width: 1200px) {
+  .content:has([data-wide]) {
+    width: min(100%, calc(var(--content) + 328px));
+  }
+}
+
 @media (max-width: 860px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);

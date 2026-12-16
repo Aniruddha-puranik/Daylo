@@ -15,6 +15,7 @@ import { toggleHabit } from '@/lib/db/wellbeing';
 import { habitDays, isPlanned, selectToday } from '@/lib/select';
 import { Glance } from './Glance';
 import { thoughtFor } from './thoughts';
+import { TodayRail } from './TodayRail';
 import { TodayHero } from './TodayHero';
 import { Welcome } from './Welcome';
 import styles from './TodayView.module.css';
@@ -43,81 +44,91 @@ export function TodayView() {
         : `${remaining} to do${view.planned ? ` · ${formatDuration(view.planned)} planned` : ''}${view.done.length ? ` · ${view.done.length} done` : ''}`;
 
   return (
-    <>
-      <TodayHero
-        today={today}
-        name={settings.name}
-        summary={summary}
-        onPlan={settings.plannerEnabled ? () => setPlanning(true) : undefined}
-      />
+    <div className={styles.layout} data-wide>
+      <div className={styles.main}>
+        <TodayHero
+          today={today}
+          name={settings.name}
+          summary={summary}
+          onPlan={settings.plannerEnabled ? () => setPlanning(true) : undefined}
+        />
 
-      {!settings.onboarded && tasks !== undefined && <Welcome />}
+        {!settings.onboarded && tasks !== undefined && <Welcome />}
 
-      <div className={styles.stack}>
-        {tasks !== undefined && <Glance today={today} due={view.due} overdue={view.overdue.length} done={view.done} />}
-        <TaskComposer defaults={{ dueDate: today }} />
-        <HabitStrip today={today} />
+        <div className={styles.stack}>
+          {tasks !== undefined && (
+            <Glance today={today} due={view.due} overdue={view.overdue.length} done={view.done} />
+          )}
+          <TaskComposer defaults={{ dueDate: today }} />
+          <HabitStrip today={today} />
 
-        {tasks === undefined ? (
-          <TaskListSkeleton />
-        ) : (
-          <>
-            {view.overdue.length > 0 && (
-              <TaskList
-                title={
-                  <>
-                    Overdue <span className="muted">{view.overdue.length}</span>
-                  </>
-                }
-                aside={
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void moveToToday(view.overdue)}>
-                    Move to today
-                  </button>
-                }
-                tasks={view.overdue}
-              />
-            )}
-            {view.due.length > 0 && (
-              <TaskList
-                title={
-                  <>
-                    Today <span className="muted">{view.due.length}</span>
-                  </>
-                }
-                tasks={view.due}
-                showDate={false}
-              />
-            )}
-            {remaining === 0 && (
-              <EmptyState
-                art={view.done.length ? <TeaSpot /> : <NotebookSpot />}
-                title={view.done.length ? 'Done for today' : 'Nothing planned yet'}
-              >
-                {view.done.length
-                  ? 'Everything due today is finished. Enjoy the rest of your day.'
-                  : 'Add what matters today above, or let the planner suggest a schedule.'}
-              </EmptyState>
-            )}
-            {view.done.length > 0 && (
-              <div className={styles.done}>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setShowDone((value) => !value)}
-                  aria-expanded={showDone}
+          {tasks === undefined ? (
+            <TaskListSkeleton />
+          ) : (
+            <>
+              {view.overdue.length > 0 && (
+                <TaskList
+                  title={
+                    <>
+                      Overdue <span className="muted">{view.overdue.length}</span>
+                    </>
+                  }
+                  aside={
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => void moveToToday(view.overdue)}
+                    >
+                      Move to today
+                    </button>
+                  }
+                  tasks={view.overdue}
+                />
+              )}
+              {view.due.length > 0 && (
+                <TaskList
+                  title={
+                    <>
+                      Today <span className="muted">{view.due.length}</span>
+                    </>
+                  }
+                  tasks={view.due}
+                  showDate={false}
+                />
+              )}
+              {remaining === 0 && (
+                <EmptyState
+                  art={view.done.length ? <TeaSpot /> : <NotebookSpot />}
+                  title={view.done.length ? 'Done for today' : 'Nothing planned yet'}
                 >
-                  <Check aria-hidden="true" /> {showDone ? 'Hide' : 'Show'} {view.done.length} completed
-                </button>
-                {showDone && <TaskList tasks={view.done} showDate={false} />}
-              </div>
-            )}
-          </>
-        )}
-        <p className={styles.thought}>“{thoughtFor(today)}”</p>
+                  {view.done.length
+                    ? 'Everything due today is finished. Enjoy the rest of your day.'
+                    : 'Add what matters today above, or let the planner suggest a schedule.'}
+                </EmptyState>
+              )}
+              {view.done.length > 0 && (
+                <div className={styles.done}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setShowDone((value) => !value)}
+                    aria-expanded={showDone}
+                  >
+                    <Check aria-hidden="true" /> {showDone ? 'Hide' : 'Show'} {view.done.length} completed
+                  </button>
+                  {showDone && <TaskList tasks={view.done} showDate={false} />}
+                </div>
+              )}
+            </>
+          )}
+          <p className={styles.thought}>“{thoughtFor(today)}”</p>
+        </div>
       </div>
 
+      {tasks !== undefined && <TodayRail tasks={tasks} today={today} settings={settings} />}
+
       {settings.plannerEnabled && <PlannerDialog open={planning} onClose={() => setPlanning(false)} />}
-    </>
+    </div>
   );
 }
 

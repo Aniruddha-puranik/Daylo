@@ -1,0 +1,245 @@
+.rail {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.more {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  transition: color var(--fast) var(--ease);
+}
+
+.more:hover {
+  color: var(--brand);
+}
+
+/* Week strip */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 0 6px;
+  border-radius: 12px;
+  color: var(--ink-2);
+  transition:
+    background var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.day:hover {
+  background: var(--surface-2);
+}
+
+.day:active {
+  transform: scale(0.95);
+}
+
+.day[data-past] {
+  opacity: 0.5;
+}
+
+.day[data-today] {
+  background: var(--brand);
+  color: var(--brand-ink);
+  opacity: 1;
+}
+
+.weekday {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.date {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+
+.dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* Timeline */
+.empty {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.empty svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.timeline {
+  position: relative;
+  margin-left: 52px;
+}
+
+.hour {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--line);
+}
+
+.hour span {
+  position: absolute;
+  top: -8px;
+  left: -52px;
+  width: 44px;
+  color: var(--ink-4);
+  font-size: 11px;
+  text-align: right;
+}
+
+.block {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--brand);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  color: var(--ink);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  animation: block-in 360ms var(--ease) both;
+  transition:
+    background var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.block:hover {
+  background: color-mix(in srgb, var(--brand) 26%, var(--surface));
+}
+
+.block:active {
+  transform: scale(0.98);
+}
+
+.block[data-short] {
+  align-items: center;
+  padding-block: 0;
+}
+
+.block[data-done] {
+  border-left-color: var(--ink-4);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+.block[data-done] .blockTitle {
+  text-decoration: line-through;
+}
+
+.blockTitle {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockTime {
+  flex: none;
+  color: var(--ink-3);
+}
+
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+
+.now {
+  position: absolute;
+  right: 0;
+  left: -6px;
+  z-index: 1;
+  height: 2px;
+  background: var(--danger);
+  pointer-events: none;
+}
+
+.now::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--danger);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+/* Coming up */
+.coming {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coming li {
+  display: grid;
+  gap: 2px;
+}
+
+.comingDay {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.comingTasks {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
