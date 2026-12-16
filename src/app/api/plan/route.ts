@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { planRequestSchema, planSchema, sanitizePlan, type PlanRequest } from '@/lib/planner';
+import { planRequestSchema, planSchema, sanitizePlan, type Plan, type PlanRequest } from '@/lib/planner';
+import { ModelHealth } from '@/lib/server/model-health';
 import { crossSite, userKey } from '@/lib/server/openrouter';
 import { clientId, rateLimit } from '@/lib/server/rate-limit';
 
@@ -9,11 +10,21 @@ import { clientId, rateLimit } from '@/lib/server/rate-limit';
  * plans start falling back to the device.
  */
 const MODELS = [
+  'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   'google/gemma-4-31b-it:free',
-  'z-ai/glm-5.3:free',
   'nvidia/nemotron-3.5-super-vl:free',
+  '~z-ai/glm-latest:free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
   'openrouter/free',
 ] as const;
+
+/** Which models answered lately, so a working one is asked first. Lives as long as this server instance. */
+const health = new ModelHealth();
+
+/** Start the next model if the current ones have not answered by then. */
+const HEDGE_MS = 8_000;
 
 /** Stop trying more models after this, so the request finishes well inside the hosting time limit. */
 const BUDGET_MS = 50_000;
@@ -99,9 +110,13 @@ export async function POST(request: NextRequest) {
 
   // Why each model failed, without secrets, so a dead model list shows up in logs and in the response.
   const attempts: string[] = [];
-  const started = Date.now();
-  for (const model of MODELS) {
-    if (Date.now() - started > BUDGET_MS) break;
+  const controllers: AbortController[] = [];
+  const deadline = AbortSignal.timeout(BUDGET_MS);
+
+  /** One model's attempt. Resolves to a plan, or to null after noting why it failed. */
+  async function attempt(model: string): Promise<Plan | 'rejected' | null> {
+    const controller = new AbortController();
+    controllers.push(controller);
     try {
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -114,43 +129,91 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           model,
           temperature: 0.3,
-          // Room for models that think before answering. Strict JSON mode is left off: many free models reject it,
-          // and the reply is parsed and validated below anyway.
-          max_tokens: 4000,
+          // Strict JSON mode is left off (many free models reject it); the reply is parsed and validated below.
+          max_tokens: 3000,
+          // Almost every free model thinks before answering; keep it brief so plans arrive in seconds.
+          reasoning: { effort: 'low', exclude: true },
           messages: [
             { role: 'system', content: 'You are a calm, practical day planner. You reply with JSON only.' },
             { role: 'user', content: prompt(plan) },
           ],
         }),
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.any([controller.signal, deadline]),
         cache: 'no-store',
       });
       // A revoked or out-of-credit personal key will fail the same way on every model.
-      if (own && (response.status === 401 || response.status === 402 || response.status === 403)) {
-        return error(response.status, 'own_key_rejected', 'OpenRouter rejected your key.');
-      }
+      if (own && (response.status === 401 || response.status === 402 || response.status === 403)) return 'rejected';
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
         attempts.push(`${model}: HTTP ${response.status} ${(body?.error?.message ?? '').slice(0, 140)}`.trim());
-        continue;
+        health.record(model, response.status === 429 ? 'busy' : 'failed');
+        return null;
       }
       const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
       const content = data.choices?.[0]?.message?.content;
       if (!content) {
         attempts.push(`${model}: empty reply`);
-        continue;
+        health.record(model, 'failed');
+        return null;
       }
       const result = planSchema.safeParse(extractJson(content));
       if (!result.success) {
         attempts.push(`${model}: reply was not a valid plan`);
-        continue;
+        health.record(model, 'failed');
+        return null;
       }
-      return NextResponse.json(sanitizePlan(result.data, plan), { headers: { 'Cache-Control': 'no-store' } });
+      health.record(model, 'ok');
+      return sanitizePlan(result.data, plan);
     } catch (cause) {
-      // Timeout, network error or unparsable reply: try the next model.
-      attempts.push(`${model}: ${cause instanceof Error ? cause.name : 'error'}`);
+      // Cancelled because another model won: not this model's fault.
+      if (!controller.signal.aborted) {
+        attempts.push(`${model}: ${cause instanceof Error ? cause.name : 'error'}`);
+        health.record(model, deadline.aborted ? 'slow' : 'failed');
+      }
+      return null;
     }
   }
+
+  /*
+   * Hedged attempts: start the first model, and start the next one as soon as an attempt fails or after HEDGE_MS
+   * without an answer, while earlier ones keep going. The first valid plan wins and the rest are cancelled. A busy
+   * free model then costs a few seconds instead of a whole timeout.
+   */
+  const queue = health.order(MODELS);
+  const outcome = await new Promise<Plan | 'rejected' | null>((resolve) => {
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (value: Plan | 'rejected' | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const launch = () => {
+      clearTimeout(timer);
+      if (done || deadline.aborted) return;
+      if (next >= queue.length) {
+        if (running === 0) finish(null);
+        return;
+      }
+      const model = queue[next++] ?? 'openrouter/free';
+      running++;
+      void attempt(model).then((value) => {
+        running--;
+        if (value) finish(value);
+        else launch();
+      });
+      timer = setTimeout(launch, HEDGE_MS);
+    };
+    deadline.addEventListener('abort', () => finish(null));
+    launch();
+  });
+  for (const controller of controllers) controller.abort();
+
+  if (outcome === 'rejected') return error(401, 'own_key_rejected', 'OpenRouter rejected your key.');
+  if (outcome) return NextResponse.json(outcome, { headers: { 'Cache-Control': 'no-store' } });
   console.warn('[plan] every model failed:', attempts.join(' | '));
   return NextResponse.json(
     { error: 'unavailable', message: 'The AI models are busy right now.', attempts },
