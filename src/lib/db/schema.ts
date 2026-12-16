@@ -25,10 +25,19 @@ export const repeatSchema = z.object({
 
 export const prioritySchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
 
+/** One item of a task's checklist. */
+export const stepSchema = z.object({
+  id: z.string(),
+  title: z.string().trim().min(1).max(300),
+  done: z.boolean(),
+});
+
 export const taskSchema = z.object({
   ...base,
   title: z.string().trim().min(1).max(500),
   notes: z.string().max(20_000),
+  /** Subtasks. Tasks saved before steps existed read as an empty list. */
+  steps: z.array(stepSchema).max(100).default([]),
   projectId: z.string().nullable(),
   dueDate: isoDate.nullable(),
   dueTime: time.nullable(),
@@ -114,6 +123,7 @@ export const settingsSchema = z.object({
 });
 
 export type Task = z.infer<typeof taskSchema>;
+export type Step = z.infer<typeof stepSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type ProjectColor = z.infer<typeof projectColorSchema>;
 export type Habit = z.infer<typeof habitSchema>;

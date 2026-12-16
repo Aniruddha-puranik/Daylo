@@ -184,3 +184,7 @@
     display: none;
   }
 }
+
+.stepsDone {
+  color: var(--ok);
+}

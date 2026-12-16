@@ -2,12 +2,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/db/database';
 import { eraseEverything, exportBackup, importBackup, importFromV1 } from '@/lib/db/backup';
 import {
+  addStep,
   completeTask,
   createProject,
   createTask,
   deleteProject,
   ensureProject,
+  moveStep,
+  removeStep,
+  renameStep,
   restoreProject,
+  toggleStep,
   uncompleteTask,
   updateTask,
 } from '@/lib/db/tasks';
@@ -88,6 +93,54 @@ describe('projects', () => {
     await restoreProject(project.id, stamp);
     expect((await db.tasks.get(kept.id))?.deletedAt).toBeNull();
     expect((await db.tasks.get(earlier.id))?.deletedAt).toBe(1);
+  });
+});
+
+describe('steps', () => {
+  it('adds, ticks, renames, reorders and removes steps', async () => {
+    const task = await createTask({ title: 'Move flat' });
+    expect(task.steps).toEqual([]);
+    const pack = (await addStep(task.id, '  Pack books  '))!;
+    const van = (await addStep(task.id, 'Book a van'))!;
+    expect(await addStep(task.id, '   ')).toBeNull();
+
+    await toggleStep(task.id, pack);
+    await moveStep(task.id, van, -1);
+    let steps = (await db.tasks.get(task.id))!.steps;
+    expect(steps.map((step) => [step.title, step.done])).toEqual([
+      ['Book a van', false],
+      ['Pack books', true],
+    ]);
+
+    await moveStep(task.id, van, -1); // already first: nothing moves
+    await renameStep(task.id, van, 'Book a big van');
+    await renameStep(task.id, pack, '  '); // clearing the text removes the step
+    steps = (await db.tasks.get(task.id))!.steps;
+    expect(steps.map((step) => step.title)).toEqual(['Book a big van']);
+    await removeStep(task.id, van);
+    expect((await db.tasks.get(task.id))!.steps).toEqual([]);
+  });
+
+  it('gives the next occurrence of a repeating task a fresh checklist', async () => {
+    const task = await createTask({
+      title: 'Weekly reset',
+      dueDate: '2026-12-14',
+      repeat: { freq: 'weekly', interval: 1, weekdays: [] },
+    });
+    const step = (await addStep(task.id, 'Clear desk'))!;
+    await toggleStep(task.id, step);
+    const { nextId } = await completeTask(task.id, '2026-12-14');
+    const next = (await db.tasks.get(nextId!))!;
+    expect(next.steps).toEqual([{ id: step, title: 'Clear desk', done: false }]);
+    expect((await db.tasks.get(task.id))!.steps[0]!.done).toBe(true);
+  });
+
+  it('works on tasks saved before steps existed', async () => {
+    const task = await createTask({ title: 'Old task' });
+    const { steps: _steps, ...legacy } = task;
+    await db.tasks.put(legacy as never);
+    await addStep(task.id, 'First step');
+    expect((await db.tasks.get(task.id))!.steps.map((step) => step.title)).toEqual(['First step']);
   });
 });
 

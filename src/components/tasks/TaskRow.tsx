@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Clock, FileText, Repeat } from 'lucide-react';
+import { Check, Clock, FileText, ListChecks, Repeat } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { formatDay, formatDuration, formatTime } from '@/lib/dates';
@@ -26,6 +26,8 @@ export function TaskRow({ task, project, today, hour12, showDate = true, showPro
   const [leaving, setLeaving] = useState(false);
   const done = task.completedAt !== null;
   const overdue = !done && task.dueDate !== null && task.dueDate < today;
+  const steps = task.steps ?? [];
+  const stepsDone = steps.filter((step) => step.done).length;
 
   function toggle() {
     if (done) {
@@ -56,6 +58,18 @@ export function TaskRow({ task, project, today, hour12, showDate = true, showPro
       </span>
     ),
     task.estimate && <span key="estimate">{formatDuration(task.estimate)}</span>,
+    steps.length > 0 && (
+      <span
+        key="steps"
+        className={`${styles.withIcon} ${stepsDone === steps.length ? styles.stepsDone : ''}`}
+        aria-label={`${stepsDone} of ${steps.length} steps done`}
+      >
+        <ListChecks aria-hidden="true" />
+        <span className="tabular" aria-hidden="true">
+          {stepsDone}/{steps.length}
+        </span>
+      </span>
+    ),
     task.notes && (
       <span key="notes" className={styles.withIcon} aria-label="Has notes">
         <FileText aria-hidden="true" />

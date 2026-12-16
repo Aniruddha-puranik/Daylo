@@ -12,6 +12,7 @@ import { useProjects, useSettings, useToday } from '@/lib/db/hooks';
 import type { Task } from '@/lib/db/schema';
 import { updateTask, type TaskPatch } from '@/lib/db/tasks';
 import { describeRepeat, REPEAT_PRESETS } from '@/lib/recurrence';
+import { TaskSteps } from './TaskSteps';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskDetail.module.css';
 
@@ -208,12 +209,14 @@ function TaskForm({ task, onClose }: { task: Task; onClose: () => void }) {
         </div>
       </div>
 
+      <TaskSteps task={task} />
+
       <label className="field">
         <span>Notes</span>
         <textarea
           className="textarea"
           value={notes}
-          placeholder="Details, links, a checklist…"
+          placeholder="Details, links, anything to remember…"
           maxLength={20_000}
           onChange={(event) => setNotes(event.target.value)}
           onBlur={() => notes !== task.notes && save({ notes })}

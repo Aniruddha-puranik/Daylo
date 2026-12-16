@@ -1,0 +1,173 @@
+.steps {
+  gap: 6px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.head > span {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ok);
+  transform-origin: left;
+  transition: transform 420ms var(--spring);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.step:hover,
+.step:focus-within {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  border: 1.75px solid var(--ink-4);
+  border-radius: 6px;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.check:active {
+  transform: scale(0.88);
+}
+
+.check svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.step[data-done] .check {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--surface);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.step[data-done] .title {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-4);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.remove svg {
+  width: 15px;
+  height: 15px;
+}
+
+.step:hover .remove,
+.step:focus-within .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.remove:hover {
+  color: var(--danger);
+}
+
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 7px;
+  color: var(--ink-4);
+}
+
+.add svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.addInput:focus {
+  border-bottom-color: var(--ring);
+}
+
+.addInput::placeholder {
+  color: var(--ink-4);
+}

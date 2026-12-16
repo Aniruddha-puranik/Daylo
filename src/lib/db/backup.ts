@@ -162,6 +162,7 @@ export async function importFromV1(storage: Storage = window.localStorage): Prom
       id: newId(),
       title: old.title.trim().slice(0, 500),
       notes: '',
+      steps: [],
       projectId,
       dueDate: due,
       dueTime: null,

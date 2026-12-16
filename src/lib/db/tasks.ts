@@ -1,13 +1,24 @@
 import { diffDays, todayISO, type ISODate } from '../dates';
 import { nextOccurrence } from '../recurrence';
 import { alive, db, newId, now } from './database';
-import { PROJECT_COLORS, projectSchema, taskSchema, type Project, type ProjectColor, type Task } from './schema';
+import {
+  PROJECT_COLORS,
+  projectSchema,
+  taskSchema,
+  type Project,
+  type ProjectColor,
+  type Step,
+  type Task,
+} from './schema';
 
 export type TaskDraft = Pick<Task, 'title'> &
-  Partial<Pick<Task, 'notes' | 'projectId' | 'dueDate' | 'dueTime' | 'estimate' | 'priority' | 'repeat'>>;
+  Partial<Pick<Task, 'notes' | 'steps' | 'projectId' | 'dueDate' | 'dueTime' | 'estimate' | 'priority' | 'repeat'>>;
 
 export type TaskPatch = Partial<
-  Pick<Task, 'title' | 'notes' | 'projectId' | 'dueDate' | 'dueTime' | 'estimate' | 'priority' | 'repeat' | 'order'>
+  Pick<
+    Task,
+    'title' | 'notes' | 'steps' | 'projectId' | 'dueDate' | 'dueTime' | 'estimate' | 'priority' | 'repeat' | 'order'
+  >
 >;
 
 export async function createTask(draft: TaskDraft): Promise<Task> {
@@ -18,6 +29,7 @@ export async function createTask(draft: TaskDraft): Promise<Task> {
     id: newId(),
     title: draft.title,
     notes: draft.notes ?? '',
+    steps: draft.steps ?? [],
     projectId: draft.projectId ?? null,
     dueDate,
     dueTime: draft.dueTime ?? null,
@@ -72,6 +84,8 @@ export async function completeTask(id: string, today: ISODate = todayISO()): Pro
       ...task,
       id: newId(),
       dueDate: due,
+      // The next occurrence starts with a fresh checklist.
+      steps: (task.steps ?? []).map((step) => ({ ...step, done: false })),
       completedAt: null,
       seriesId: task.seriesId ?? newId(),
       seriesAnchor: anchor,
@@ -110,6 +124,51 @@ export async function rescheduleTasks(ids: string[], dueDate: ISODate | null): P
 
 // ---------------------------------------------------------------------------------------------------------------
 // Projects
+
+// ---- steps (subtasks) ----
+
+/** Changes a task's checklist in one transaction, so quick taps never overwrite each other. */
+async function editSteps(taskId: string, change: (steps: Step[]) => Step[]): Promise<void> {
+  await db.transaction('rw', db.tasks, async () => {
+    const task = await db.tasks.get(taskId);
+    if (!task) return;
+    const steps = change(task.steps ?? []);
+    await db.tasks.put(taskSchema.parse({ ...task, steps, updatedAt: now() }));
+  });
+}
+
+export async function addStep(taskId: string, title: string): Promise<string | null> {
+  const trimmed = title.trim().slice(0, 300);
+  if (!trimmed) return null;
+  const id = newId();
+  await editSteps(taskId, (steps) => (steps.length >= 100 ? steps : [...steps, { id, title: trimmed, done: false }]));
+  return id;
+}
+
+export const toggleStep = (taskId: string, stepId: string) =>
+  editSteps(taskId, (steps) => steps.map((step) => (step.id === stepId ? { ...step, done: !step.done } : step)));
+
+/** Renames a step; an empty title removes it. */
+export const renameStep = (taskId: string, stepId: string, title: string) =>
+  editSteps(taskId, (steps) =>
+    title.trim()
+      ? steps.map((step) => (step.id === stepId ? { ...step, title: title.trim().slice(0, 300) } : step))
+      : steps.filter((step) => step.id !== stepId),
+  );
+
+export const removeStep = (taskId: string, stepId: string) =>
+  editSteps(taskId, (steps) => steps.filter((step) => step.id !== stepId));
+
+/** Moves a step up or down one place. */
+export const moveStep = (taskId: string, stepId: string, by: 1 | -1) =>
+  editSteps(taskId, (steps) => {
+    const from = steps.findIndex((step) => step.id === stepId);
+    const to = from + by;
+    if (from === -1 || to < 0 || to >= steps.length) return steps;
+    const next = [...steps];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    return next;
+  });
 
 export async function createProject(name: string, color?: ProjectColor): Promise<Project> {
   const stamp = now();
