@@ -130,9 +130,9 @@ export async function POST(request: NextRequest) {
           model,
           temperature: 0.3,
           // Strict JSON mode is left off (many free models reject it); the reply is parsed and validated below.
-          max_tokens: 3000,
+          max_tokens: 6000,
           // Almost every free model thinks before answering; keep it brief so plans arrive in seconds.
-          reasoning: { effort: 'low', exclude: true },
+          reasoning: { effort: 'low' },
           messages: [
             { role: 'system', content: 'You are a calm, practical day planner. You reply with JSON only.' },
             { role: 'user', content: prompt(plan) },
@@ -149,10 +149,14 @@ export async function POST(request: NextRequest) {
         health.record(model, response.status === 429 ? 'busy' : 'failed');
         return null;
       }
-      const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-      const content = data.choices?.[0]?.message?.content;
+      const data = (await response.json()) as {
+        choices?: { finish_reason?: string; message?: { content?: string | null; reasoning?: string | null } }[];
+      };
+      const choice = data.choices?.[0];
+      // Some thinking models leave the answer in their reasoning instead of the reply itself.
+      const content = choice?.message?.content?.trim() || choice?.message?.reasoning?.trim();
       if (!content) {
-        attempts.push(`${model}: empty reply`);
+        attempts.push(`${model}: empty reply (${choice?.finish_reason ?? 'no reason given'})`);
         health.record(model, 'failed');
         return null;
       }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Download, Smartphone, Trash2, Upload } from 'lucide-react';
+import { Bell, Compass, Download, Smartphone, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -257,6 +257,15 @@ export function SettingsView() {
               onClick={() => void install?.().then((ok) => ok && toast.show('Daylo installed'))}
             >
               <Smartphone aria-hidden="true" /> Install
+            </button>
+          </Row>
+          <Row title="Tour" hint="A quick guided look at where everything is.">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => void updateSettings({ toured: false, onboarded: true })}
+            >
+              <Compass aria-hidden="true" /> Take the tour
             </button>
           </Row>
         </Section>

@@ -22,7 +22,13 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
 
   return (
     <>
-      <button type="button" className={styles.fab} onClick={() => palette.open('add')} aria-label="New task">
+      <button
+        type="button"
+        className={styles.fab}
+        onClick={() => palette.open('add')}
+        aria-label="New task"
+        data-tour="fab"
+      >
         <Plus aria-hidden="true" />
       </button>
       <nav className={styles.tabs} aria-label="Main">
@@ -32,6 +38,7 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
             href={item.href}
             className={styles.tab}
             aria-current={isActive(pathname, item.href) ? 'page' : undefined}
+            data-tour={`tab-${item.href}`}
           >
             <span className={styles.iconWrap}>
               <item.icon aria-hidden="true" />
@@ -45,6 +52,7 @@ export function MobileNav({ projects }: { projects: Project[] | undefined }) {
           className={styles.tab}
           aria-current={inMore ? 'page' : undefined}
           onClick={() => setMore(true)}
+          data-tour="more"
         >
           <Ellipsis aria-hidden="true" />
           <span>More</span>

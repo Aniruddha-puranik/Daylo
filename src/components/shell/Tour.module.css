@@ -1,0 +1,103 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.blocker {
+  position: absolute;
+  inset: 0;
+}
+
+/* The spotlight: a clear window cut out of a dim page by one very large shadow. */
+.spot {
+  position: fixed;
+  pointer-events: none;
+  box-shadow: 0 0 0 200vmax rgb(8 12 10 / 0.62);
+}
+
+.ring {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid var(--brand);
+  border-radius: 14px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 25%, transparent);
+  animation: breathe 2.4s ease-in-out 0.8s infinite;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--brand) 12%, transparent);
+  }
+}
+
+.card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl, 20px);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 14px;
+}
+
+.text {
+  display: grid;
+  gap: 6px;
+}
+
+.count {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.body {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition:
+    width var(--slow) var(--ease),
+    background var(--slow) var(--ease);
+}
+
+.dot[data-on] {
+  width: 18px;
+  background: var(--brand);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
+}

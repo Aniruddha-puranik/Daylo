@@ -42,7 +42,12 @@ export function Sidebar({ projects, counts }: { projects: Project[] | undefined;
       </div>
 
       <div className={styles.quick}>
-        <button type="button" className={`btn btn-primary ${styles.add}`} onClick={() => palette.open('add')}>
+        <button
+          type="button"
+          className={`btn btn-primary ${styles.add}`}
+          onClick={() => palette.open('add')}
+          data-tour="add"
+        >
           <Plus aria-hidden="true" /> New task
           <span className={styles.shortcut}>N</span>
         </button>
@@ -51,13 +56,14 @@ export function Sidebar({ projects, counts }: { projects: Project[] | undefined;
           className="btn btn-icon"
           onClick={() => palette.open('search')}
           aria-label="Search (Ctrl K)"
+          data-tour="search"
         >
           <Search aria-hidden="true" />
         </button>
       </div>
 
       <nav className={styles.nav}>
-        <ul>
+        <ul data-tour="plan">
           {PLAN_NAV.map((item) => (
             <li key={item.href}>
               <NavLink item={item} pathname={pathname} count={item.count ? counts[item.count] : undefined} />
@@ -65,7 +71,7 @@ export function Sidebar({ projects, counts }: { projects: Project[] | undefined;
           ))}
         </ul>
 
-        <div className={styles.group}>
+        <div className={styles.group} data-tour="projects">
           <div className={styles.groupHead}>
             <span className="eyebrow">Projects</span>
             <button
@@ -110,7 +116,7 @@ export function Sidebar({ projects, counts }: { projects: Project[] | undefined;
           </ul>
         </div>
 
-        <div className={styles.group}>
+        <div className={styles.group} data-tour="wellbeing">
           <div className={styles.groupHead}>
             <span className="eyebrow">Wellbeing</span>
           </div>
@@ -132,7 +138,7 @@ export function Sidebar({ projects, counts }: { projects: Project[] | undefined;
             <span className="tabular">{formatClock(timer.remaining)}</span>
           </Link>
         )}
-        <ul>
+        <ul data-tour="review">
           <li>
             <NavLink item={REVIEW_NAV} pathname={pathname} />
           </li>

@@ -102,6 +102,8 @@ export const settingsSchema = z.object({
   reminderLead: z.number().int().min(0).max(120).default(10),
   plannerEnabled: z.boolean().default(true),
   onboarded: z.boolean().default(false),
+  /** Has seen the guided tour of the app (shown once after the welcome card; can be replayed from Settings). */
+  toured: z.boolean().default(false),
   updatedAt: timestamp.default(0),
 });
 

@@ -13,6 +13,7 @@ import { applyTheme, readTheme } from '@/lib/theme';
 import { PaletteProvider } from './CommandPalette';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
+import { Tour } from './Tour';
 import { useReminders } from './useReminders';
 import styles from './AppShell.module.css';
 
@@ -70,6 +71,8 @@ function Frame({ children }: { children: React.ReactNode }) {
       <div className={styles.mobile}>
         <MobileNav projects={projects} />
       </div>
+      {/* Once, right after the welcome card (and again whenever it is replayed from Settings). */}
+      {settings.onboarded && !settings.toured && <Tour />}
     </div>
   );
 }
